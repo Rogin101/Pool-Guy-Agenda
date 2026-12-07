@@ -1,0 +1,53 @@
+THE POOL GUY - app installabile
+
+PERCHE' SERVE UN INDIRIZZO HTTPS
+Se apri index.html come file scaricato (indirizzo che inizia con content:// o file://),
+Chrome lo segnala come "connessione non sicura" e BLOCCA microfono (assistente vocale)
+e posizione. Non e' un problema delle impostazioni del telefono: serve aprire l'app da
+un indirizzo https. Ecco come ottenerlo gratis, in 5 minuti.
+
+OPZIONE A - Netlify Drop (la piu' semplice)
+1. Estrai lo zip sul computer: ottieni una cartella con index.html, manifest, sw.js e le icone.
+2. Vai su app.netlify.com/drop e trascina l'INTERA cartella nella pagina.
+3. Ti da' un indirizzo del tipo https://nome-casuale.netlify.app. Per tenerlo
+   in modo permanente, crea un account gratuito e "rivendica" il sito.
+4. Apri quell'indirizzo con Chrome sul telefono.
+
+OPZIONE B - GitHub Pages
+1. Su github.com crea un repository PUBBLICO (es. poolguy-app) e caricaci i file della cartella.
+   (Il codice dell'app non contiene i tuoi dati: i clienti restano sul telefono o nel
+   repository PRIVATO poolguy-dati usato per la sincronizzazione.)
+2. Settings > Pages > Source: "Deploy from a branch", branch main, cartella /(root) > Save.
+3. Dopo un minuto l'app e' su https://tuoutente.github.io/poolguy-app/
+
+DOPO: INSTALLALA
+Con Chrome sul telefono apri l'indirizzo, tocca i tre puntini in alto a destra, poi
+"Installa app" (o "Aggiungi a schermata Home"). Alla prima volta che usi microfono
+o posizione compare la richiesta del telefono: tocca "Consenti".
+Sulla home compare l'icona con la P e l'app si apre a schermo intero.
+
+PER AVERE UN VERO FILE APK
+Dall'indirizzo pubblicato, vai su pwabuilder.com, inserisci l'indirizzo e scegli
+"Package for stores" > Android. Scarichi l'APK e lo installi sul telefono.
+
+NOTIFICHE
+In Impostazioni > Notifiche c'e' un interruttore generale e uno per ogni tipo di avviso
+(lavori di oggi e di domani, lavori da incassare, proforma, spese ricorrenti, backup,
+schede piscina da completare). La prima volta il telefono chiede il permesso: tocca "Consenti".
+Funzionano con l'app installata o aperta da un indirizzo https. Partono quando l'app e' aperta
+o in uso; ad app chiusa Android li consegna solo ogni tanto, a orari non precisi.
+
+I TUOI DATI
+Ogni indirizzo (e ogni file) ha dati separati. Per portare i dati gia' inseriti nella
+nuova versione https:
+- usa Backup > scarica backup nella vecchia versione e "Ripristina" nella nuova; oppure
+- collega la sincronizzazione GitHub (sotto) in entrambe: i dati si ritrovano da soli.
+
+SINCRONIZZAZIONE AUTOMATICA (GitHub privato)
+1. Crea un account su github.com e un repository PRIVATO chiamato poolguy-dati.
+2. Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token.
+   Repository access: solo poolguy-dati. Permissions > Contents: Read and write.
+3. Nell'app apri Impostazioni > Backup > Sincronizzazione, scrivi utente/poolguy-dati,
+   incolla il codice github_pat_... e tocca Collega.
+4. Su un altro telefono (o sulla versione https) ripeti il punto 3 con gli stessi dati.
+L'app rifiuta repository pubblici, per proteggere i dati dei clienti.
