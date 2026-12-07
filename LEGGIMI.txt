@@ -58,8 +58,10 @@ sincronizza): su un altro telefono va attivata di nuovo. Se rimuovi il PIN, l'im
 BLOCCO ALL'APERTURA
 Nella scheda "Impronta digitale" c'e' l'interruttore "Chiedi l'impronta all'apertura". Se lo accendi,
 ogni volta che apri l'app compare una schermata che chiede l'impronta oppure il PIN (l'uno o l'altro).
-Scatta quando non apri l'app da piu' di 8 ore (se la usi piu' spesso non ti chiede nulla). Con "Blocca
-adesso" puoi bloccarla subito. Vale solo su quel telefono.
+Sotto l'interruttore scegli quando scatta: "Ogni volta che apro l'app" oppure dopo 1, 5, 15, 30 minuti,
+1, 2, 4, 8 (e' il valore di partenza), 12 o 24 ore senza aprirla. Se la usi piu' spesso dell'intervallo
+scelto non ti chiede nulla. Con "Ogni volta" si blocca anche quando torni da un'altra app (per esempio
+la fotocamera). Con "Blocca adesso" puoi bloccarla subito. Vale solo su quel telefono.
 Per spegnerlo serve di nuovo l'impronta o il PIN. Se non ricordi il PIN e l'impronta non funziona,
 per rientrare devi reinstallare l'app: i dati restano su GitHub. E' un blocco contro i curiosi,
 non una cassaforte.
