@@ -4,7 +4,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>try{var c=localStorage.getItem("pg-bar");if(c)document.querySelector("meta[name=theme-color]").setAttribute("content",c)}catch(e){}try{if(localStorage.getItem("pg-lock")==="1"&&localStorage.getItem("pg-bio")){var d=document,h=d.documentElement,z=d.createElement("style");z.textContent="html.pglk body>*:not(#pglock){visibility:hidden!important}";d.head.appendChild(z);h.classList.add("pglk");setTimeout(function(){if(!d.getElementById("pglock"))h.classList.remove("pglk")},8000)}}catch(e){}</script>
+<script>try{var c=localStorage.getItem("pg-bar");if(c)document.querySelector("meta[name=theme-color]").setAttribute("content",c)}catch(e){}try{if(localStorage.getItem("pg-lock")==="1"&&localStorage.getItem("pg-bio")&&(function(){var t=+localStorage.getItem("pg-lock-seen")||0,x=Date.now()-t;return !t||x>=28800000||x<0})()){var d=document,h=d.documentElement,z=d.createElement("style");z.textContent="html.pglk body>*:not(#pglock){visibility:hidden!important}";d.head.appendChild(z);h.classList.add("pglk");setTimeout(function(){if(!d.getElementById("pglock"))h.classList.remove("pglk")},8000)}}catch(e){}</script>
 <script>
 /* Versione standalone: salvataggio file e sincronizzazione su un repository privato GitHub */
 (function(){
@@ -2819,7 +2819,8 @@ function build(){
    +'<button class="btn" id="sc-bon" type="button">Attiva impronta</button>'
    +'<div id="sc-boff">'+f('sc-b0','PIN attuale')+'<div class="wds" style="margin-top:8px"><button class="btn g" id="sc-btry" type="button">Prova impronta</button><button class="btn g" id="sc-bdis" type="button">Disattiva impronta</button></div>'
    +'<button class="srow" id="sc-lk" role="switch" type="button" style="margin:12px 0 0"><span class="sx"><b>Chiedi l’impronta all’apertura</b><span id="sc-lkt"></span></span><span class="sw"></span></button>'
-   +'<div class="mu" style="font-size:12.5px;line-height:1.45;margin-top:6px">Vale solo su questo telefono e si ripete se l’app resta in secondo piano più di un minuto. Se non ricordi il PIN e l’impronta non funziona, per rientrare devi reinstallare l’app: i dati restano su GitHub. È un blocco per tenere lontani i curiosi, non una cassaforte.</div></div>'
+   +'<button class="btn g" id="sc-lknow" type="button" style="margin-top:8px">Blocca adesso</button>'
+   +'<div class="mu" style="font-size:12.5px;line-height:1.45;margin-top:6px">Vale solo su questo telefono e scatta quando non apri l’app da più di 8 ore. Se non ricordi il PIN e l’impronta non funziona, per rientrare devi reinstallare l’app: i dati restano su GitHub. È un blocco per tenere lontani i curiosi, non una cassaforte.</div></div>'
    +'<div class="mu" id="sc-bm" style="margin-top:6px"></div></div>'
    +'<div class="wds" id="sc-fg" style="margin:4px 0 10px"><button class="chip" id="sc-fgb" type="button">PIN dimenticato?</button></div>'
    +'<div class="mu" style="font-size:12.5px;line-height:1.45">Il PIN viene salvato insieme ai tuoi dati (solo in forma cifrata, non in chiaro): si sincronizza con GitHub e lo ritrovi su ogni telefono collegato. Finisce anche nel file di backup. L’impronta, invece, resta solo sul telefono in cui la attivi.</div>';
@@ -2849,11 +2850,13 @@ function build(){
   function lkPaint(){
     const b=$('#sc-lk'),on=lockOn();if(!b)return;
     b.setAttribute('aria-checked',String(on));
-    $('#sc-lkt').textContent=on?'Attivo: all’apertura servono impronta o PIN':'Spento: l’app si apre senza chiedere nulla';
+    $('#sc-lkt').textContent=on?'Attivo: dopo 8 ore senza aprirla servono impronta o PIN':'Spento: l’app si apre senza chiedere nulla';
+    $('#sc-lknow').classList.toggle('hide',!on);
   }
+  $('#sc-lknow').onclick=()=>{try{localStorage.removeItem(SEEN)}catch(e){}showLock()};
   $('#sc-lk').onclick=()=>{
     if(lockOn()){showLock({verify:true,done:()=>{lockSet(false);lkPaint();bm('Blocco all’apertura spento.')}});return}
-    lockSet(true);lkPaint();bm('Blocco attivato: dalla prossima apertura servono impronta o PIN.');
+    lockSet(true);lkPaint();bm('Blocco attivato: l’app lo chiederà quando non la apri da più di 8 ore.');
   };
   $('#sc-bon').onclick=async()=>{
     bm('Segui le istruzioni del telefono…');
@@ -2899,9 +2902,12 @@ function build(){
 }
 if(document.readyState==='complete')setTimeout(build,0);else addEventListener('load',()=>setTimeout(build,0));
 /* ---- blocco all'apertura dell'app: impronta o PIN (solo su questo telefono) ---- */
-const LOCKK='pg-lock',AWAY=60000;
+const LOCKK='pg-lock',SEEN='pg-lock-seen',AWAY=8*3600*1000;   /* si blocca se l'app non viene aperta da piu' di 8 ore */
 const lockOn=()=>{let v=false;try{v=localStorage.getItem(LOCKK)==='1'}catch(e){}return v&&bioOn()};
-const lockSet=v=>{try{if(v)localStorage.setItem(LOCKK,'1');else localStorage.removeItem(LOCKK)}catch(e){}};
+const touch=()=>{try{localStorage.setItem(SEEN,String(Date.now()))}catch(e){}};
+const seenAt=()=>{try{return +localStorage.getItem(SEEN)||0}catch(e){return 0}};
+const stale=()=>{const t=seenAt();if(!t)return true;const d=Date.now()-t;return d>=AWAY||d<0};   /* orologio spostato indietro: meglio bloccare */
+const lockSet=v=>{try{if(v){localStorage.setItem(LOCKK,'1');touch()}else{localStorage.removeItem(LOCKK);localStorage.removeItem(SEEN)}}catch(e){}};
 const lst=document.createElement('style');
 lst.textContent='#pglock{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#0e1a2f);color:var(--tx,#fff);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;visibility:visible!important}'
  +'#pglock .pl{max-width:320px;width:100%}#pglock h2{margin:12px 0 6px;font-size:20px;letter-spacing:.04em}#pglock p{margin:0 0 10px;line-height:1.45}'
@@ -2927,7 +2933,7 @@ function showLock(o){
    +'<div class="pb"><button type="button" class="chip" id="pl-bio">👆 Impronta</button>'+(o.verify?'<button type="button" class="btn g" id="pl-x">Annulla</button>':'')+'<button type="button" class="btn" id="pl-y">Sblocca</button></div></div>';
   document.body.appendChild(lk);
   const el=lk,inp=el.querySelector('#pl-i'),err=el.querySelector('#pl-e'),yes=el.querySelector('#pl-y');
-  const ok=()=>{writeJ(LK,null);lockClose();if(o.done)o.done()};
+  const ok=()=>{writeJ(LK,null);lockClose();touch();if(o.done)o.done()};
   const locked=()=>{
     const w=waitS();
     if(w>0){err.textContent='Troppi tentativi. Riprova tra '+w+' s.';inp.disabled=true;yes.disabled=true;return true}
@@ -2956,13 +2962,16 @@ function showLock(o){
   if(locked())lkTick=setInterval(()=>{if(!locked())clearInterval(lkTick)},1000);
   setTimeout(()=>{if(lk===el)tryBio()},150);
 }
-let hiddenAt=0;
+/* l'orario dell'ultimo uso resta salvato: cosi' il conto delle 8 ore vale anche se il telefono chiude l'app */
+const alive=()=>{if(!lk&&lockOn())touch()};
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='hidden'){hiddenAt=Date.now();return}
-  const away=hiddenAt?Date.now()-hiddenAt:0;hiddenAt=0;
-  if(away>=AWAY&&lockOn()&&!lk)showLock();
+  if(document.visibilityState==='hidden'){alive();return}
+  if(!lockOn()||lk)return;
+  if(stale())showLock();else touch();
 });
-if(lockOn())showLock();else document.documentElement.classList.remove('pglk');
+addEventListener('pagehide',alive);
+setInterval(()=>{if(document.visibilityState==='visible')alive()},30000);
+if(lockOn()&&stale())showLock();else{document.documentElement.classList.remove('pglk');alive()}
 
 window.pgPin={ask,has:()=>!!getp(),lockOn};
 })();
