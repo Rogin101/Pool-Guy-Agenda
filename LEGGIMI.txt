@@ -37,6 +37,28 @@ schede piscina da completare). La prima volta il telefono chiede il permesso: to
 Funzionano con l'app installata o aperta da un indirizzo https. Partono quando l'app e' aperta
 o in uso; ad app chiusa Android li consegna solo ogni tanto, a orari non precisi.
 
+PIN PER ELIMINARE
+In Impostazioni > Sicurezza imposti un PIN (4-6 cifre). Da quel momento ogni tasto "Elimina",
+in qualsiasi sezione, chiede il PIN prima di cancellare (vale anche per il comando vocale
+"elimina l'ultimo lavoro"). Senza PIN compare una semplice conferma.
+Il PIN e' salvato insieme ai tuoi dati (solo in forma cifrata): si sincronizza con GitHub, quindi lo
+ritrovi su ogni telefono collegato, e finisce anche nel file di backup. Se lo dimentichi:
+"PIN dimenticato?" lo rimuove dopo 30 secondi di attesa e puoi impostarne uno nuovo.
+
+IMPRONTA DIGITALE
+Dopo aver impostato il PIN, in Impostazioni > Sicurezza trovi la scheda "Impronta digitale":
+tocca "Attiva impronta" e segui le istruzioni del telefono. Da quel momento, quando elimini
+qualcosa, il telefono chiede subito l'impronta (ha la precedenza); nella stessa finestra puoi
+comunque scrivere il PIN, e vale l'uno o l'altro. Se l'impronta non viene riconosciuta puoi
+riprovare col tasto "Impronta" oppure usare il PIN. Per disattivarla serve il PIN.
+L'impronta funziona solo se l'app e' aperta da https (la tua pagina Netlify, non dentro Claude) e se
+nel telefono c'e' un'impronta registrata. Resta salvata solo su quel telefono (non si
+sincronizza): su un altro telefono va attivata di nuovo. Se rimuovi il PIN, l'impronta si disattiva.
+
+VIBRAZIONE
+In Impostazioni c'e' l'interruttore "Vibrazione": il telefono vibra brevemente a ogni tocco
+su un tasto (acceso di default). Funziona sui telefoni Android con Chrome.
+
 I TUOI DATI
 Ogni indirizzo (e ogni file) ha dati separati. Per portare i dati gia' inseriti nella
 nuova versione https:
