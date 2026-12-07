@@ -4,7 +4,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<script>try{var c=localStorage.getItem("pg-bar");if(c)document.querySelector("meta[name=theme-color]").setAttribute("content",c)}catch(e){}</script>
+<script>try{var c=localStorage.getItem("pg-bar");if(c)document.querySelector("meta[name=theme-color]").setAttribute("content",c)}catch(e){}try{if(localStorage.getItem("pg-lock")==="1"&&localStorage.getItem("pg-bio")){var d=document,h=d.documentElement,z=d.createElement("style");z.textContent="html.pglk body>*:not(#pglock){visibility:hidden!important}";d.head.appendChild(z);h.classList.add("pglk");setTimeout(function(){if(!d.getElementById("pglock"))h.classList.remove("pglk")},8000)}}catch(e){}</script>
 <script>
 /* Versione standalone: salvataggio file e sincronizzazione su un repository privato GitHub */
 (function(){
@@ -2617,7 +2617,7 @@ function getp(){
   return readJ(KEY);
 }
 function putPin(o){
-  if(!o)writeJ('pg-bio',null);
+  if(!o){writeJ('pg-bio',null);try{localStorage.removeItem('pg-lock')}catch(e){}}
   try{if(typeof S!=='undefined'&&S){if(o)S.pin=o;else delete S.pin;try{save()}catch(e){};writeJ(KEY,null);return}}catch(e){}
   writeJ(KEY,o);
 }
@@ -2817,7 +2817,9 @@ function build(){
    +'<div class="card" id="sc-rm"><b>Rimuovi il PIN</b><div class="mu" style="font-size:13px;margin:4px 0">Le eliminazioni chiederanno solo una conferma.</div>'+f('sc-r0','PIN attuale')+'<button class="btn g" id="sc-rmb" type="button">Rimuovi PIN</button><div class="mu" id="sc-m3" style="margin-top:6px"></div></div>'
    +'<div class="card" id="sc-bio"><b>Impronta digitale</b><div class="mu" id="sc-bs" style="margin:4px 0 6px;font-size:13px;line-height:1.45"></div>'
    +'<button class="btn" id="sc-bon" type="button">Attiva impronta</button>'
-   +'<div id="sc-boff">'+f('sc-b0','PIN attuale')+'<div class="wds" style="margin-top:8px"><button class="btn g" id="sc-btry" type="button">Prova impronta</button><button class="btn g" id="sc-bdis" type="button">Disattiva impronta</button></div></div>'
+   +'<div id="sc-boff">'+f('sc-b0','PIN attuale')+'<div class="wds" style="margin-top:8px"><button class="btn g" id="sc-btry" type="button">Prova impronta</button><button class="btn g" id="sc-bdis" type="button">Disattiva impronta</button></div>'
+   +'<button class="srow" id="sc-lk" role="switch" type="button" style="margin:12px 0 0"><span class="sx"><b>Chiedi l’impronta all’apertura</b><span id="sc-lkt"></span></span><span class="sw"></span></button>'
+   +'<div class="mu" style="font-size:12.5px;line-height:1.45;margin-top:6px">Vale solo su questo telefono e si ripete se l’app resta in secondo piano più di un minuto. Se non ricordi il PIN e l’impronta non funziona, per rientrare devi reinstallare l’app: i dati restano su GitHub. È un blocco per tenere lontani i curiosi, non una cassaforte.</div></div>'
    +'<div class="mu" id="sc-bm" style="margin-top:6px"></div></div>'
    +'<div class="wds" id="sc-fg" style="margin:4px 0 10px"><button class="chip" id="sc-fgb" type="button">PIN dimenticato?</button></div>'
    +'<div class="mu" style="font-size:12.5px;line-height:1.45">Il PIN viene salvato insieme ai tuoi dati (solo in forma cifrata, non in chiaro): si sincronizza con GitHub e lo ritrovi su ogni telefono collegato. Finisce anche nel file di backup. L’impronta, invece, resta solo sul telefono in cui la attivi.</div>';
@@ -2832,7 +2834,7 @@ function build(){
   };
   async function paintBio(){
     const p=getp(),av=await bioAvail();
-    if(!p&&bioRec())writeJ(BK,null);
+    if(!p&&bioRec()){writeJ(BK,null);lockSet(false)}
     const on=bioOn();
     $('#sc-bs').textContent=!av?'Non disponibile qui: serve l’app aperta da un indirizzo https (non dentro Claude) e un’impronta registrata nel telefono.'
       :!p?'Imposta prima un PIN: resta il metodo di riserva.'
@@ -2840,9 +2842,19 @@ function build(){
       :'Quando elimini userai l’impronta al posto del PIN (il PIN resta sempre valido). Va attivata su ogni telefono.';
     $('#sc-bon').classList.toggle('hide',!(av&&p&&!on));
     $('#sc-boff').classList.toggle('hide',!on);
+    lkPaint();
     const t=$('#set-pin-t');if(t&&p)t.textContent=on?'PIN e impronta attivi':'PIN attivo';
   }
   const bm=t=>{$('#sc-bm').textContent=t||''};
+  function lkPaint(){
+    const b=$('#sc-lk'),on=lockOn();if(!b)return;
+    b.setAttribute('aria-checked',String(on));
+    $('#sc-lkt').textContent=on?'Attivo: all’apertura servono impronta o PIN':'Spento: l’app si apre senza chiedere nulla';
+  }
+  $('#sc-lk').onclick=()=>{
+    if(lockOn()){showLock({verify:true,done:()=>{lockSet(false);lkPaint();bm('Blocco all’apertura spento.')}});return}
+    lockSet(true);lkPaint();bm('Blocco attivato: dalla prossima apertura servono impronta o PIN.');
+  };
   $('#sc-bon').onclick=async()=>{
     bm('Segui le istruzioni del telefono…');
     try{await bioEnroll();bm('Impronta attivata ✔');paintAll()}catch(e){bm(e&&e.name==='NotAllowedError'?'Attivazione annullata o non riuscita.':'Non riesco ad attivare l’impronta su questo telefono.')}
@@ -2851,7 +2863,7 @@ function build(){
   $('#sc-bdis').onclick=async()=>{
     if(waitS()>0)return bm('Troppi tentativi. Riprova tra '+waitS()+' s.');
     if(!(await checkPin($('#sc-b0').value))){failed();return bm('Il PIN attuale non è corretto.')}
-    writeJ(BK,null);$('#sc-b0').value='';bm('Impronta disattivata.');paintAll();
+    writeJ(BK,null);lockSet(false);$('#sc-b0').value='';bm('Impronta disattivata.');paintAll();
   };
   const ok=s=>/^\d{4,6}$/.test(s);
   const say=(id,t)=>{$('#'+id).textContent=t||''};
@@ -2886,7 +2898,73 @@ function build(){
   paintAll();
 }
 if(document.readyState==='complete')setTimeout(build,0);else addEventListener('load',()=>setTimeout(build,0));
-window.pgPin={ask,has:()=>!!getp()};
+/* ---- blocco all'apertura dell'app: impronta o PIN (solo su questo telefono) ---- */
+const LOCKK='pg-lock',AWAY=60000;
+const lockOn=()=>{let v=false;try{v=localStorage.getItem(LOCKK)==='1'}catch(e){}return v&&bioOn()};
+const lockSet=v=>{try{if(v)localStorage.setItem(LOCKK,'1');else localStorage.removeItem(LOCKK)}catch(e){}};
+const lst=document.createElement('style');
+lst.textContent='#pglock{position:fixed;inset:0;z-index:2147483000;background:var(--bg,#0e1a2f);color:var(--tx,#fff);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;visibility:visible!important}'
+ +'#pglock .pl{max-width:320px;width:100%}#pglock h2{margin:12px 0 6px;font-size:20px;letter-spacing:.04em}#pglock p{margin:0 0 10px;line-height:1.45}'
+ +'#pglock svg{color:var(--ac,#19b3b3)}'
+ +'#pglock input{text-align:center;letter-spacing:.5em;font-size:24px;margin:6px 0 4px;width:100%;box-sizing:border-box}'
+ +'#pglock .pe{color:var(--rd,#ff7b7b);min-height:1.3em;font-size:14px;margin:0 0 6px}'
+ +'#pglock .pb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:8px}'
+ +'#pglock .shake{animation:pgshake .35s}';
+document.head.appendChild(lst);
+let lk=null,lkCtl=null,lkTick=0;
+function lockClose(){clearInterval(lkTick);try{lkCtl&&lkCtl.abort()}catch(e){}lkCtl=null;if(lk){lk.remove();lk=null}document.documentElement.classList.remove('pglk')}
+function showLock(o){
+  o=o||{};
+  if(lk&&!o.verify)return;
+  close();lockClose();                    /* chiude anche una eventuale conferma di eliminazione */
+  const p=getp();if(!p){if(o.done)o.done();return}
+  if(!o.verify)document.documentElement.classList.add('pglk');
+  lk=document.createElement('div');lk.id='pglock';lk.setAttribute('role','dialog');lk.setAttribute('aria-modal','true');
+  lk.innerHTML='<div class="pl"><svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+   +'<h2>THE POOL GUY</h2><p>'+(o.verify?'Per spegnere il blocco conferma con l’impronta o con il PIN.':'Sblocca con l’impronta oppure inserisci il PIN.')+'</p>'
+   +'<input id="pl-i" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="6" placeholder="• • • •" aria-label="PIN">'
+   +'<div class="pe" id="pl-e"></div>'
+   +'<div class="pb"><button type="button" class="chip" id="pl-bio">👆 Impronta</button>'+(o.verify?'<button type="button" class="btn g" id="pl-x">Annulla</button>':'')+'<button type="button" class="btn" id="pl-y">Sblocca</button></div></div>';
+  document.body.appendChild(lk);
+  const el=lk,inp=el.querySelector('#pl-i'),err=el.querySelector('#pl-e'),yes=el.querySelector('#pl-y');
+  const ok=()=>{writeJ(LK,null);lockClose();if(o.done)o.done()};
+  const locked=()=>{
+    const w=waitS();
+    if(w>0){err.textContent='Troppi tentativi. Riprova tra '+w+' s.';inp.disabled=true;yes.disabled=true;return true}
+    if(inp.disabled){inp.disabled=false;yes.disabled=false;err.textContent=''}
+    return false;
+  };
+  async function submit(){
+    if(locked())return;
+    const v=inp.value.trim();
+    if(!v){err.textContent='Inserisci il PIN.';return}
+    if(await checkPin(v)){if(lk===el)ok();return}
+    failed();inp.value='';
+    if(!locked()){err.textContent='PIN errato.';inp.classList.remove('shake');void inp.offsetWidth;inp.classList.add('shake');inp.focus()}
+  }
+  inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,'');err.textContent='';if(inp.value.length===p.n)submit()};
+  inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();submit()}};
+  yes.onclick=submit;
+  async function tryBio(){
+    try{lkCtl&&lkCtl.abort()}catch(e){}
+    const my=lkCtl=new AbortController();err.textContent='';
+    try{await bioVerify(my.signal);if(my!==lkCtl||lk!==el)return;ok()}
+    catch(e){if(my!==lkCtl||lk!==el||(e&&e.name==='AbortError'))return;err.textContent='Impronta non riconosciuta: inserisci il PIN o riprova.'}
+  }
+  el.querySelector('#pl-bio').onclick=tryBio;
+  const x=el.querySelector('#pl-x');if(x)x.onclick=lockClose;
+  if(locked())lkTick=setInterval(()=>{if(!locked())clearInterval(lkTick)},1000);
+  setTimeout(()=>{if(lk===el)tryBio()},150);
+}
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){hiddenAt=Date.now();return}
+  const away=hiddenAt?Date.now()-hiddenAt:0;hiddenAt=0;
+  if(away>=AWAY&&lockOn()&&!lk)showLock();
+});
+if(lockOn())showLock();else document.documentElement.classList.remove('pglk');
+
+window.pgPin={ask,has:()=>!!getp(),lockOn};
 })();
 
 </script>

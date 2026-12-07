@@ -55,6 +55,14 @@ L'impronta funziona solo se l'app e' aperta da https (la tua pagina Netlify, non
 nel telefono c'e' un'impronta registrata. Resta salvata solo su quel telefono (non si
 sincronizza): su un altro telefono va attivata di nuovo. Se rimuovi il PIN, l'impronta si disattiva.
 
+BLOCCO ALL'APERTURA
+Nella scheda "Impronta digitale" c'e' l'interruttore "Chiedi l'impronta all'apertura". Se lo accendi,
+ogni volta che apri l'app compare una schermata che chiede l'impronta oppure il PIN (l'uno o l'altro).
+Il blocco si ripete anche se l'app resta in secondo piano piu' di un minuto. Vale solo su quel telefono.
+Per spegnerlo serve di nuovo l'impronta o il PIN. Se non ricordi il PIN e l'impronta non funziona,
+per rientrare devi reinstallare l'app: i dati restano su GitHub. E' un blocco contro i curiosi,
+non una cassaforte.
+
 VIBRAZIONE
 In Impostazioni c'e' l'interruttore "Vibrazione": il telefono vibra brevemente a ogni tocco
 su un tasto (acceso di default). Funziona sui telefoni Android con Chrome.
