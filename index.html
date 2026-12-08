@@ -3667,7 +3667,7 @@ document.head.appendChild(s);
 'use strict';
 var wv=document.getElementById('wv');
 if(!wv)return;
-var IDLE=3000,SHRINK=16,EASE='cubic-bezier(.4,0,.2,1)',D='.5s';
+var IDLE=3500,SHRINK=16,EASE='cubic-bezier(.33,0,.15,1)',D='.95s';   /* scorrimento lungo e morbido: parte piano, accelera, rallenta piano */
 var tm=0,lock=0,lastY=window.pageYOffset||0;
 
 var st=document.createElement('style');st.id='pg-hdr';
@@ -3679,18 +3679,18 @@ st.textContent=
  'margin-left:calc(50% - min(calc(100vw - 8px),720px) / 2)!important;margin-right:0!important;cursor:pointer;-webkit-tap-highlight-color:transparent;'+
  'transition:padding '+D+' '+EASE+',margin-bottom '+D+' '+EASE+'}'+
 '#wv h1{height:70px;transition:height '+D+' '+EASE+'}'+
-'#wv h1 img{transition:transform '+D+' '+EASE+',opacity .32s ease}'+
+'#wv h1 img{transition:transform '+D+' '+EASE+';will-change:transform}'+
 '#wvs{transition:margin-top '+D+' '+EASE+'}'+
-'#wv::before{transition:transform '+D+' '+EASE+',opacity .4s ease}'+
+'#wv::before{transition:transform '+D+' '+EASE+';will-change:transform}'+
 '#wv::after{transition:top '+D+' '+EASE+',height '+D+' '+EASE+',border-radius '+D+' '+EASE+'}'+
 /* stato compatto: il logo bianco sale e sparisce, la fascia azzurra sale in cima e si stringe */
 '#wv.c{padding:7px 0 12px!important;margin-bottom:10px!important}'+
 '#wv.c h1{height:0}'+
-'#wv.c h1 img{transform:translateY(-110px);opacity:0;pointer-events:none}'+
+'#wv.c h1 img{transform:translateY(-130px);pointer-events:none}'+
 '#wv.c #wvs{margin-top:0!important}'+
-'#wv.c::before{transform:translateY(-150%);opacity:0}'+
+'#wv.c::before{transform:translateY(-165%)}'+
 '#wv.c::after{top:0!important;height:40px;border-radius:0 0 50% 50% / 0 0 20px 20px}'+
-'@media (prefers-reduced-motion:reduce){#wv,#wv h1,#wv h1 img,#wvs,#wv::before,#wv::after{transition:none!important}}';
+'';   /* la transizione parte anche con "rimuovi animazioni" attivo sul telefono: è un movimento lento e voluto */
 document.head.appendChild(st);
 
 function isC(){return wv.classList.contains('c')}
@@ -3698,7 +3698,7 @@ function arm(){clearTimeout(tm);if(!isC())tm=setTimeout(function(){setC(true)},I
 function setC(v){
   if(isC()===v){if(!v)arm();return}
   wv.classList.toggle('c',v);
-  lock=Date.now()+900;           /* il cambio di altezza sposta lo scroll: ignoro gli eventi per un attimo */
+  lock=Date.now()+1300;           /* il cambio di altezza sposta lo scroll: ignoro gli eventi per un attimo */
   clearTimeout(tm);if(!v)arm();
 }
 function onScroll(){
