@@ -1771,9 +1771,9 @@ async function putBlob(db,uid,key,str){const p=chunks(str);for(let i=0;i<p.lengt
 async function getBlob(db,uid,key,n){let s='';for(let i=0;i<n;i++){const d=await D(db,uid,key+'_'+i).get();if(!d.exists)throw new Error('manca '+key+'_'+i);s+=d.data().v}return s}
 async function delBlob(db,uid,key,n){for(let i=0;i<n;i++)await D(db,uid,key+'_'+i).delete()}
 async function readMeta(db,uid){const d=await D(db,uid,'state').get();return d.exists?d.data():null}
-async function pushState(db,uid,raw,ts,prevN){
+async function pushState(db,uid,raw,ts,prevN,et){
   const n=await putBlob(db,uid,'s',raw);
-  await D(db,uid,'state').set({ts,n,size:raw.length});
+  await D(db,uid,'state').set({ts,n,size:raw.length,et:et||ts});   /* et = quando e' stata fatta l'ultima modifica inclusa */
   for(let i=n;i<(prevN||0);i++)await D(db,uid,'s_'+i).delete();
   return n;
 }
@@ -1791,7 +1791,61 @@ function decide(o){
   if(o.rts===o.lastSync)return o.dirty?'push':'none';
   return o.dirty?'conflict':'pull';
 }
-const api={chunks,putBlob,getBlob,readMeta,pushState,pullState,pushPhoto,pullPhoto,delPhoto,readIdx,writeIdx,hash,decide};
+/* ---- unione a tre vie: base (ultimo stato sincronizzato) · locale · cloud ---- */
+function st(v){
+  if(v===undefined)return 'u';
+  if(v===null||typeof v!=='object')return JSON.stringify(v);
+  if(Array.isArray(v))return '['+v.map(st).join(',')+']';
+  return '{'+Object.keys(v).sort().filter(k=>v[k]!==undefined).map(k=>JSON.stringify(k)+':'+st(v[k])).join(',')+'}';
+}
+const eq=(a,b)=>a===b||st(a)===st(b);
+const isObj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const idish=a=>Array.isArray(a)&&a.every(x=>isObj(x)&&x.id!==undefined);
+/* pref: 'local' | 'cloud' = chi vince se lo stesso campo e' stato cambiato da entrambe le parti */
+function mergeVal(b,l,c,pref,atomic){
+  if(eq(l,c))return l;
+  if(eq(l,b))return c;            /* ha cambiato solo il cloud */
+  if(eq(c,b))return l;            /* ha cambiato solo questo telefono */
+  if(l===undefined)return c;      /* tolto qui, modificato altrove: tengo la modifica */
+  if(c===undefined)return l;
+  if(!atomic){
+    if(isObj(l)&&isObj(c))return mergeObj(isObj(b)?b:{},l,c,pref);
+    if(idish(l)&&idish(c))return mergeIds(idish(b)?b:[],l,c,pref);
+  }
+  return pref==='local'?l:c;
+}
+function mergeObj(b,l,c,pref,atom){
+  const out={},keys=[];
+  for(const k of Object.keys(l))keys.push(k);
+  for(const k of Object.keys(c))if(!(k in l))keys.push(k);
+  for(const k of keys){const v=mergeVal(b[k],l[k],c[k],pref,atom&&atom.includes(k));if(v!==undefined)out[k]=v}
+  return out;
+}
+function mergeIds(b,l,c,pref){
+  const mb=new Map(b.map(x=>[x.id,x])),mc=new Map(c.map(x=>[x.id,x])),seen=new Set(),out=[];
+  for(const x of l){
+    if(seen.has(x.id))continue;seen.add(x.id);
+    if(mc.has(x.id))out.push(mergeVal(mb.get(x.id),x,mc.get(x.id),pref));
+    else if(mb.has(x.id)){if(!eq(x,mb.get(x.id)))out.push(x)}   /* cancellato altrove: lo tolgo solo se qui non l'ho modificato */
+    else out.push(x);                                            /* nuovo qui */
+  }
+  for(const x of c){
+    if(seen.has(x.id))continue;seen.add(x.id);
+    if(mb.has(x.id)){if(!eq(x,mb.get(x.id)))out.push(x)}         /* cancellato qui */
+    else out.push(x);                                            /* nuovo nel cloud */
+  }
+  return out;
+}
+const ATOMIC=['pin'];   /* da non mescolare campo per campo */
+function mergeState(base,local,cloud,pref){return mergeObj(isObj(base)?base:{},local||{},cloud||{},pref,ATOMIC)}
+/* foto: chi scarica, chi carica, chi cancella (base = foto presenti all'ultima sincronizzazione) */
+function photoPlan(keys,cloudIds,base){
+  const K=new Set(keys),C=new Set(cloudIds),B=base?new Set(base):null,down=[],delLocal=[],up=[],delCloud=[];
+  for(const id of C){if(K.has(id))continue;if(B&&B.has(id))delCloud.push(id);else down.push(id)}
+  for(const id of K){if(C.has(id))continue;if(B&&B.has(id))delLocal.push(id);else up.push(id)}
+  return{down,delLocal,up,delCloud};
+}
+const api={chunks,putBlob,getBlob,readMeta,pushState,pullState,pushPhoto,pullPhoto,delPhoto,readIdx,writeIdx,hash,decide,eq,mergeState,photoPlan};
 if(typeof module!=='undefined')module.exports=api;
 return api;
 })();
@@ -1799,108 +1853,151 @@ return api;
 </script>
 <script>
 /* sync.js */
-/* Sincronizzazione automatica con il tuo account: i dati ti seguono su ogni telefono */
+/* Sincronizzazione automatica: i dati ti seguono su ogni dispositivo e le modifiche di tutti si uniscono */
 (function(){
-const LK='lavori-app',KT='lavori-sync-ts',KH='lavori-sync-hash';
-const gl=k=>{try{return localStorage.getItem(k)}catch(e){return null}},sl=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-let db=null,uid=null,busy=false,again=false,st='init',lastRaw=gl(LK)||'',timer=null,lastOk=null,errTxt='',lastCheck=0;
+const LK='lavori-app',KT='lavori-sync-ts',KH='lavori-sync-hash',KB='lavori-sync-base',KP='lavori-sync-ph',KD='lavori-sync-dirty',KV='lavori-sync-prev';
+const gl=k=>{try{return localStorage.getItem(k)}catch(e){return null}},sl=(k,v)=>{try{localStorage.setItem(k,v);return true}catch(e){return false}},rl=k=>{try{localStorage.removeItem(k)}catch(e){}};
+const POLL=Math.max(2000,+gl('pg-poll')||30000);   /* ogni quanto controlla se un altro dispositivo ha salvato qualcosa, finché l'app è aperta */
+let db=null,uid=null,busy=false,again=false,st='init',lastRaw=gl(LK)||'',timer=null,lastOk=null,errTxt='',note='',lastCheck=0;
 const sec=document.getElementById('backup');
-sec.insertAdjacentHTML('afterbegin','<div class="card" id="sy-c"><b>Sincronizzazione automatica</b><div class="mu" style="margin:6px 0 8px">Le modifiche vengono salvate nel tuo repository privato GitHub e scaricate da sole sugli altri tuoi telefoni, foto comprese. Su un telefono nuovo basta inserire gli stessi dati di collegamento. Puoi anche caricare o scaricare tu a mano: servono PIN o impronta, perché sostituiscono i dati.</div><div id="sy-s" class="res w"></div><div class="wds" style="margin-top:8px"><button type="button" class="chip" id="sy-now">Sincronizza ora</button><button type="button" class="chip" id="sy-up">⬆ Carica su cloud</button><button type="button" class="chip" id="sy-down">⬇ Scarica da cloud</button></div><div class="mu" id="sy-m" style="margin-top:6px"></div></div>');
+sec.insertAdjacentHTML('afterbegin','<div class="card" id="sy-c"><b>Sincronizzazione automatica</b><div class="mu" style="margin:6px 0 8px">I dati vengono salvati nel tuo repository privato GitHub e si sincronizzano da soli tra i tuoi dispositivi: se lavori sul computer e poi apri il telefono ritrovi tutto, anche se su entrambi avevi modificato cose diverse (le modifiche si uniscono). Puoi anche caricare o scaricare a mano: servono PIN o impronta, perché sostituiscono i dati.</div><div id="sy-s" class="res w"></div><div class="wds" style="margin-top:8px"><button type="button" class="chip" id="sy-now">Sincronizza ora</button><button type="button" class="chip" id="sy-up">⬆ Carica su cloud</button><button type="button" class="chip" id="sy-down">⬇ Scarica da cloud</button></div><div class="mu" id="sy-m" style="margin-top:6px"></div></div>');
 const $s=id=>document.getElementById(id);
 const hh=t=>new Date(t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+const fmt=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
 function show(){
-  const T={init:'Avvio…',check:'Controllo il cloud…',sync:'Sincronizzo…',conflict:'Dati diversi nel cloud: scegli cosa tenere (vedi avviso in alto).',off:'Non ancora collegata: i dati restano solo su questo telefono. Collega il tuo repository privato GitHub qui sotto e fai ogni tanto un backup.',ok:'Attiva'+(lastOk?'. Ultimo salvataggio alle '+hh(lastOk)+'.':'.'),err:errTxt||'Errore di sincronizzazione.'};
+  const T={init:'Avvio…',check:'Controllo il cloud…',sync:'Sincronizzo…',off:'Non ancora collegata: i dati restano solo su questo telefono. Collega il tuo repository privato GitHub qui sotto e fai ogni tanto un backup.',ok:'Attiva'+(lastOk?'. Ultimo controllo alle '+hh(lastOk):'')+'.'+(note?' '+note:''),err:errTxt||'Errore di sincronizzazione.'};
   const e=$s('sy-s');e.textContent=(st==='ok'?'☁ ':'')+T[st];e.className='res'+(st==='ok'?'':' w');
 }
 function setSt(s,t){st=s;if(t!==undefined)errTxt=t;show()}
+const msg=t=>{const e=$s('sy-m');if(e)e.textContent=t||''};
 const isEmpty=()=>['jobs','clients','pools','services','moves','recs','pfs'].every(k=>!(S[k]||[]).length);
+const jp=s=>{try{return s?JSON.parse(s):null}catch(e){return null}};
 async function keysIDB(){const d=await dbp;if(!d)return null;return new Promise(ok=>{const q=d.transaction('f').objectStore('f').getAllKeys();q.onsuccess=()=>ok(q.result.map(String));q.onerror=()=>ok(null)})}
 const toStr=v=>typeof v==='string'?Promise.resolve(v):(v instanceof Blob?new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=()=>ok(null);r.readAsDataURL(v)}):Promise.resolve(null));
 function fail(e){
   const c=e&&e.code;
   setSt('err',c==='quota_exceeded'?'Spazio del cloud esaurito: elimina qualche foto vecchia oppure usa il backup su file.':c==='resource_exhausted'?'Troppe richieste: riprovo tra poco.':'Non riesco a sincronizzare ('+(c||(e&&e.message)||'errore')+'). Riprovo più tardi.');
-  clearTimeout(timer);timer=setTimeout(()=>{if(st==='err')push()},60000);
+  clearTimeout(timer);timer=setTimeout(()=>{if(st==='err')sync('retry')},45000);
 }
-async function push(force){
-  if(!db||!uid||(st==='conflict'&&!force))return;
-  if(busy){again=true;return}
-  busy=true;setSt('sync');
+/* ci sono modifiche fatte qui e non ancora nel cloud? (confronto con l'ultimo stato sincronizzato) */
+function dirty(){
+  const raw=gl(LK)||'';if(!raw)return false;
+  const base=gl(KB);
+  if(base===null){const kh=gl(KH);if(kh&&kh===SYNC.hash(raw)){sl(KB,raw);return false}return true}
+  if(raw===base)return false;
+  try{return !SYNC.eq(JSON.parse(raw),JSON.parse(base))}catch(e){return true}
+}
+/* se stai scrivendo in un campo non cambio i dati sotto le mani: aspetto */
+function editing(){
+  const a=document.activeElement;
+  if(!a||a===document.body)return false;
+  if(a.isContentEditable)return true;
+  if(a.tagName==='TEXTAREA'||a.tagName==='SELECT')return true;
+  return a.tagName==='INPUT'&&!/^(button|checkbox|radio|range|submit|file)$/i.test(a.type||'');
+}
+/* applica uno stato nell'app aperta, senza ricaricare la pagina */
+function applyRaw(raw){
+  sl(LK,raw);lastRaw=raw;
+  let j;try{j=JSON.parse(raw)}catch(e){return}
   try{
-    const raw=gl(LK)||'';if(!raw){setSt('ok');busy=false;return}
-    const ts=Date.now(),meta=await SYNC.readMeta(db,uid);
-    if(!force&&meta&&meta.ts!==(+gl(KT)||null)){busy=false;banner(meta);return}   /* un altro telefono ha salvato nel frattempo: scegli tu cosa tenere */
-    const keys=await keysIDB();let idx=await SYNC.readIdx(db,uid);
-    if(keys){
-      for(const id of keys){if(idx[id])continue;const v=await toStr(await fget(id));if(!v)continue;idx[id]=await SYNC.pushPhoto(db,uid,id,v);await SYNC.writeIdx(db,uid,idx)}
-      for(const id of Object.keys(idx)){if(!keys.includes(id)){await SYNC.delPhoto(db,uid,id,idx[id]);delete idx[id];await SYNC.writeIdx(db,uid,idx)}}
+    for(const k of Object.keys(S))if(!(k in j))delete S[k];
+    Object.assign(S,j);
+    S.jobs=S.jobs||[];S.moves=S.moves||[];S.clients=S.clients||[];S.services=S.services||[];S.recs=S.recs||[];S.pools=S.pools||[];S.treats=S.treats||[];S.pfs=S.pfs||[];S.me=S.me||{};
+    render();
+    document.dispatchEvent(new Event('pg-data'));
+  }catch(e){try{location.reload()}catch(x){}}
+}
+/* foto presenti sia qui sia nel cloud: servono per capire, la volta dopo, chi ha cancellato cosa */
+async function savePh(idx){const k=await keysIDB();if(k)sl(KP,JSON.stringify(k.filter(id=>id in idx)))}
+function done(ts,raw,idx){
+  sl(KT,String(ts));sl(KB,raw);sl(KH,SYNC.hash(raw));rl(KD);
+  const cur=gl(LK)||'';if(cur===raw||SYNC.eq(jp(cur),jp(raw)))lastRaw=cur;   /* se nel frattempo hai modificato qualcosa, lo rilevo al prossimo giro */
+  lastOk=Date.now();setSt('ok');
+  return idx?savePh(idx):0;
+}
+/* scrive nel cloud: foto prima, poi i dati. force = sostituisce tutto quello che c'è nel cloud */
+async function pushOut(raw,meta,force){
+  const ts=Date.now(),m2=await SYNC.readMeta(db,uid);
+  if(!force&&meta&&m2&&m2.ts!==meta.ts){again=true;return false}   /* nel frattempo ha salvato un altro dispositivo: ricomincio */
+  const keys=await keysIDB();let idx=await SYNC.readIdx(db,uid);
+  if(keys){
+    const plan=force?{up:keys.filter(id=>!idx[id]),delCloud:Object.keys(idx).filter(id=>!keys.includes(id))}:SYNC.photoPlan(keys,Object.keys(idx),jp(gl(KP)));
+    for(const id of plan.up){const v=await toStr(await fget(id));if(!v)continue;idx[id]=await SYNC.pushPhoto(db,uid,id,v);await SYNC.writeIdx(db,uid,idx)}
+    for(const id of plan.delCloud){await SYNC.delPhoto(db,uid,id,idx[id]);delete idx[id];await SYNC.writeIdx(db,uid,idx)}
+  }
+  await SYNC.pushState(db,uid,raw,ts,m2?m2.n:0,+gl(KD)||ts);
+  await done(ts,raw,idx);
+  return true;
+}
+/* il cloud è cambiato: unisco le modifiche degli altri dispositivi con le mie */
+async function mergeIn(meta,d){
+  const r=await SYNC.pullState(db,uid);if(!r)throw new Error('vuoto');
+  const m2=await SYNC.readMeta(db,uid);if(!m2||m2.ts!==r.meta.ts)throw new Error('cambiato mentre leggevo');
+  const c=JSON.parse(r.raw);if(!c||!Array.isArray(c.jobs))throw new Error('formato');
+  const localRaw=gl(LK)||'{}',l=jp(localRaw)||{},base=jp(gl(KB));
+  const pref=d&&(+gl(KD)||0)>(meta.et||meta.ts)?'local':'cloud';        /* stesso campo cambiato ovunque: vince la modifica più recente */
+  const M=SYNC.mergeState(base,l,c,pref),mraw=JSON.stringify(M);
+  const chLocal=!SYNC.eq(M,l),chCloud=!SYNC.eq(M,c);
+  const idx=await SYNC.readIdx(db,uid),keys=await keysIDB();
+  let plan=null;
+  if(keys){
+    plan=SYNC.photoPlan(keys,Object.keys(idx),jp(gl(KP)));
+    for(const id of plan.down){const v=await SYNC.pullPhoto(db,uid,id,idx[id]);await fput(id,v)}
+  }
+  if(chLocal){sl(KV,localRaw);applyRaw(mraw);note='Aggiornato con le modifiche arrivate dal cloud.'}   /* KV = copia di sicurezza di com'era prima */
+  if(plan)for(const id of plan.delLocal){if(mraw.indexOf(id)<0)await fdel(id)}
+  if(chCloud)await pushOut(mraw,meta);
+  else await done(meta.ts,mraw,idx);
+}
+async function sync(why){
+  if(!db||!uid)return;
+  /* finché è aperta la finestra di conferma (carica/scarica a mano) non faccio nulla in automatico: altrimenti i dati cambierebbero mentre decidi */
+  if(why!=='manual'&&why!=='init'&&document.getElementById('pgpin')){clearTimeout(timer);timer=setTimeout(()=>sync('poll'),2000);return}
+  if(busy){if(why!=='poll'&&why!=='show')again=true;return}
+  busy=true;lastCheck=Date.now();
+  try{
+    const meta=await SYNC.readMeta(db,uid),raw=gl(LK)||'',kt=+gl(KT)||null,d=dirty();
+    const cloudNew=!!meta&&meta.ts!==kt;
+    if(!meta){
+      if(isEmpty()){lastOk=Date.now();setSt('ok')}
+      else{setSt('sync');await pushOut(raw,null)}
+    }else if(!cloudNew){
+      if(d){setSt('sync');await pushOut(raw,meta)}
+      else{rl(KD);lastOk=Date.now();setSt('ok')}
+    }else{
+      if(editing()&&why!=='manual'&&why!=='init'){busy=false;clearTimeout(timer);timer=setTimeout(()=>sync('poll'),4000);return}
+      setSt('sync');await mergeIn(meta,d);
     }
-    await SYNC.pushState(db,uid,raw,ts,meta?meta.n:0);
-    sl(KT,String(ts));sl(KH,SYNC.hash(raw));lastOk=ts;setSt('ok');
   }catch(e){busy=false;fail(e);return}
   busy=false;
-  if((gl(LK)||'')!==lastRaw||again){again=false;lastRaw=gl(LK)||'';push()}
+  if(again){again=false;setTimeout(()=>sync('again'),400)}
 }
-async function pull(meta){
-  setSt('sync');
-  try{
-    const r=await SYNC.pullState(db,uid);if(!r)throw new Error('vuoto');
-    const j=JSON.parse(r.raw);if(!j||!Array.isArray(j.jobs))throw new Error('formato');
-    const idx=await SYNC.readIdx(db,uid),have=(await keysIDB())||[];
-    for(const id of Object.keys(idx)){if(have.includes(id))continue;const v=await SYNC.pullPhoto(db,uid,id,idx[id]);await fput(id,v)}
-    sl(LK,r.raw);sl(KT,String(r.meta.ts));sl(KH,SYNC.hash(r.raw));
-    setSt('sync','');$s('sy-s').textContent='Dati scaricati dal cloud. Ricarico l’app…';
-    setTimeout(()=>{try{location.reload()}catch(e){$s('sy-s').textContent='Dati scaricati: chiudi e riapri l’app.'}},500);
-  }catch(e){fail(e)}
-}
-const fmt=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
-const msg=t=>{const e=$s('sy-m');if(e)e.textContent=t||''};
+/* ----- caricare / scaricare a mano (sostituiscono i dati: servono PIN o impronta) ----- */
 const actUp=meta=>({title:'Caricare su cloud?',body:meta?'I dati nel cloud, salvati il '+fmt(meta.ts)+', saranno sostituiti con quelli di questo telefono.':'I dati di questo telefono saranno salvati nel cloud.',yes:'Carica',verb:'caricare',cls:''});
 const actDown=meta=>({title:'Scaricare dal cloud?',body:'I dati di questo telefono saranno sostituiti con quelli del cloud, salvati il '+fmt(meta.ts)+'. Le modifiche non ancora caricate andranno perse.',yes:'Scarica',verb:'scaricare'});
 function guard(act,go){
   if(window.pgPin&&window.pgPin.ask)window.pgPin.ask({label:'',name:'',act},go);
   else if(confirm(act.title+' '+act.body))go();
 }
-function forceUp(){
-  const b=document.getElementById('syncb');if(b)b.remove();
-  clearTimeout(timer);lastRaw=gl(LK)||'';
-  msg('');push(true).then(()=>{if(st==='ok')msg('Caricato nel cloud ✔')});
+async function forceUp(){
+  if(busy){msg('Sto già sincronizzando: riprova tra un attimo.');return}
+  busy=true;clearTimeout(timer);msg('');
+  try{setSt('sync');await pushOut(gl(LK)||'',null,true);msg('Caricato nel cloud ✔')}catch(e){busy=false;fail(e);return}
+  busy=false;
 }
-function forceDown(meta){
-  const b=document.getElementById('syncb');if(b)b.remove();
-  clearTimeout(timer);if(st==='conflict')st='err';
-  msg('');pull(meta);
-}
-function banner(meta){
-  let b=document.getElementById('syncb');if(b)b.remove();
-  b=document.createElement('div');b.id='syncb';
-  b.style.cssText='position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:70;background:var(--card);color:var(--tx);border:1px solid var(--ye);border-radius:14px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:14px';
-  b.innerHTML='<b>Dati diversi nel cloud</b><div class="mu" style="margin:4px 0 8px">Nel tuo repository ci sono dati salvati il '+new Date(meta.ts).toLocaleString('it-IT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+', diversi da quelli di questo telefono. Quali vuoi tenere?</div><div class="wds"><button type="button" class="btn" data-sy="cloud">Usa quelli del cloud</button><button type="button" class="btn g" data-sy="local">Tieni questi</button><button type="button" class="btn g" data-sy="later">Più tardi</button></div>';
-  b.onclick=e=>{
-    const a=e.target.dataset.sy;if(!a)return;
-    if(a==='later'){b.remove();return}
-    if(a==='cloud')guard(actDown(meta),()=>{b.remove();forceDown(meta)});
-    else if(a==='local')guard(actUp(meta),()=>{b.remove();forceUp()});
-  };
-  document.body.appendChild(b);setSt('conflict');
-}
-async function check(){
-  if(!db||!uid||busy||st==='conflict')return;
-  lastCheck=Date.now();
+async function forceDown(){
+  if(busy){msg('Sto già sincronizzando: riprova tra un attimo.');return}
+  busy=true;clearTimeout(timer);msg('');
   try{
-    const meta=await SYNC.readMeta(db,uid),raw=gl(LK)||'';
-    const d=SYNC.decide({rts:meta?meta.ts:null,lastSync:+gl(KT)||null,dirty:SYNC.hash(raw)!==gl(KH),localEmpty:isEmpty()});
-    if(d==='pull')await pull(meta);else if(d==='push')await push();else if(d==='conflict')banner(meta);else{if(meta)lastOk=lastOk||meta.ts;setSt('ok')}
-  }catch(e){fail(e)}
-}
-async function init(){
-  try{if(!window.claude)throw 0;db=await window.claude.use('db');const u=await window.claude.use('user');uid=u?await u.id():null}catch(e){db=null}
-  if(!db||!uid){setSt('off');return}
-  setSt('check');await check();
-  setInterval(()=>{
-    const raw=gl(LK)||'';
-    if(raw!==lastRaw&&st!=='conflict'&&st!=='check'){lastRaw=raw;clearTimeout(timer);timer=setTimeout(push,2500)}
-  },4000);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastCheck>20000&&st!=='sync')check()});
+    setSt('sync');
+    const r=await SYNC.pullState(db,uid);if(!r)throw new Error('vuoto');
+    const c=JSON.parse(r.raw);if(!c||!Array.isArray(c.jobs))throw new Error('formato');
+    const idx=await SYNC.readIdx(db,uid),keys=(await keysIDB())||[];
+    for(const id of Object.keys(idx)){if(keys.includes(id))continue;const v=await SYNC.pullPhoto(db,uid,id,idx[id]);await fput(id,v)}
+    sl(KV,gl(LK)||'');applyRaw(r.raw);note='';
+    await done(r.meta.ts,r.raw,idx);msg('Dati scaricati dal cloud ✔');
+  }catch(e){busy=false;fail(e);return}
+  busy=false;
 }
 $s('sy-up').onclick=async()=>{
   if(!db){show();return}
@@ -1914,9 +2011,23 @@ $s('sy-down').onclick=async()=>{
   if(busy||st==='sync'){msg('Sto già sincronizzando: riprova tra un attimo.');return}
   let meta=null;try{meta=await SYNC.readMeta(db,uid)}catch(e){fail(e);return}
   if(!meta){msg('Nel cloud non c’è ancora nulla da scaricare.');return}
-  msg('');guard(actDown(meta),()=>forceDown(meta));
+  msg('');guard(actDown(meta),forceDown);
 };
-$s('sy-now').onclick=()=>{if(!db){show();return}if(st==='conflict')return;st==='err'||st==='ok'?push():check()};
+$s('sy-now').onclick=()=>{if(!db){show();return}msg('');sync('manual')};
+async function init(){
+  try{if(!window.claude)throw 0;db=await window.claude.use('db');const u=await window.claude.use('user');uid=u?await u.id():null}catch(e){db=null}
+  if(!db||!uid){setSt('off');return}
+  setSt('check');await sync('init');
+  /* modifiche fatte qui: le mando quasi subito */
+  setInterval(()=>{
+    const raw=gl(LK)||'';
+    if(raw!==lastRaw){lastRaw=raw;sl(KD,String(Date.now()));clearTimeout(timer);timer=setTimeout(()=>sync('local'),1500)}
+  },1000);
+  /* modifiche fatte altrove: le prendo mentre l'app è aperta, senza doverla riaprire */
+  setInterval(()=>{if(!document.hidden)sync('poll')},POLL);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(dirty())sync('hide')}else if(Date.now()-lastCheck>3000)sync('show')});
+  addEventListener('online',()=>sync('online'));
+}
 show();init();
 })();
 
@@ -2873,6 +2984,7 @@ function build(){
     const t=$('#set-pin-t');if(t)t.textContent=p?(bioOn()?'PIN e impronta attivi':'PIN attivo'):'Nessun PIN impostato';
     paintBio();
   };
+  document.addEventListener('pg-data',()=>{try{paintAll()}catch(e){}});   /* dati cambiati da un altro dispositivo */
   async function paintBio(){
     const p=getp(),av=await bioAvail();
     if(!p&&bioRec()){writeJ(BK,null);lockSet(false)}
