@@ -3654,6 +3654,59 @@ document.head.appendChild(s);
 
 </script>
 <script>
+/* hdr.js */
+/* Banner del logo: sale verso l'alto quando scorri (o da solo dopo qualche secondo) e resta solo la fascia azzurra con la sezione, fissa in alto */
+(function(){
+'use strict';
+var wv=document.getElementById('wv');
+if(!wv)return;
+var IDLE=3000,SHRINK=16,EASE='cubic-bezier(.4,0,.2,1)',D='.5s';
+var tm=0,lock=0,lastY=window.pageYOffset||0;
+
+var st=document.createElement('style');st.id='pg-hdr';
+st.textContent=
+/* il banner resta agganciato in alto (la scritta della sezione resta sempre visibile) */
+'html,body{overflow-x:clip!important}'+
+'html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 54px)}'+
+'#wv{position:sticky!important;top:env(safe-area-inset-top,0px);z-index:8!important;left:auto!important;transform:none!important;'+
+ 'margin-left:calc(50% - min(calc(100vw - 8px),720px) / 2)!important;margin-right:0!important;cursor:pointer;-webkit-tap-highlight-color:transparent;'+
+ 'transition:padding '+D+' '+EASE+',margin-bottom '+D+' '+EASE+'}'+
+'#wv h1{height:70px;transition:height '+D+' '+EASE+'}'+
+'#wv h1 img{transition:transform '+D+' '+EASE+',opacity .32s ease}'+
+'#wvs{transition:margin-top '+D+' '+EASE+'}'+
+'#wv::before{transition:transform '+D+' '+EASE+',opacity .4s ease}'+
+'#wv::after{transition:top '+D+' '+EASE+',height '+D+' '+EASE+',border-radius '+D+' '+EASE+'}'+
+/* stato compatto: il logo bianco sale e sparisce, la fascia azzurra sale in cima e si stringe */
+'#wv.c{padding:7px 0 12px!important;margin-bottom:10px!important}'+
+'#wv.c h1{height:0}'+
+'#wv.c h1 img{transform:translateY(-110px);opacity:0;pointer-events:none}'+
+'#wv.c #wvs{margin-top:0!important}'+
+'#wv.c::before{transform:translateY(-150%);opacity:0}'+
+'#wv.c::after{top:0!important;height:40px;border-radius:0 0 50% 50% / 0 0 20px 20px}'+
+'@media (prefers-reduced-motion:reduce){#wv,#wv h1,#wv h1 img,#wvs,#wv::before,#wv::after{transition:none!important}}';
+document.head.appendChild(st);
+
+function isC(){return wv.classList.contains('c')}
+function arm(){clearTimeout(tm);if(!isC())tm=setTimeout(function(){setC(true)},IDLE)}
+function setC(v){
+  if(isC()===v){if(!v)arm();return}
+  wv.classList.toggle('c',v);
+  lock=Date.now()+900;           /* il cambio di altezza sposta lo scroll: ignoro gli eventi per un attimo */
+  clearTimeout(tm);if(!v)arm();
+}
+function onScroll(){
+  var y=window.pageYOffset||0,d=y-lastY;lastY=y;
+  if(Date.now()<lock)return;
+  if(!isC()){if(y>SHRINK)setC(true)}      /* scorri verso il basso: il logo sale */
+  else if(d<0&&y<=2)setC(false);           /* torni in cima scorrendo: il logo ricompare (poi risale da solo) */
+}
+window.addEventListener('scroll',onScroll,{passive:true});
+wv.addEventListener('click',function(){setC(!isC())});   /* tocco sulla fascia: mostra o nasconde il logo */
+arm();                                                 /* da fermo: dopo qualche secondo sale da solo */
+})();
+
+</script>
+<script>
 /* notif.js */
 /* Notifiche: sezione in Impostazioni (interruttore generale + uno per ogni tipo) e promemoria dell'app */
 (function(){
