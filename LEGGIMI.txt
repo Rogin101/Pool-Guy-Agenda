@@ -83,4 +83,15 @@ SINCRONIZZAZIONE AUTOMATICA (GitHub privato)
 3. Nell'app apri Impostazioni > Backup > Sincronizzazione, scrivi utente/poolguy-dati,
    incolla il codice github_pat_... e tocca Collega.
 4. Su un altro telefono (o sulla versione https) ripeti il punto 3 con gli stessi dati.
+
+CARICA E SCARICA A MANO
+Oltre al salvataggio automatico, nella stessa scheda ci sono due pulsanti:
+- "Carica su cloud": i dati di questo telefono sostituiscono quelli salvati nel cloud;
+- "Scarica da cloud": i dati del cloud sostituiscono quelli di questo telefono (le modifiche
+  non ancora caricate vanno perse).
+Se hai impostato un PIN (o l'impronta) li chiedono entrambi prima di procedere, perche' sostituiscono
+dei dati; senza PIN chiedono solo una conferma. Se due telefoni hanno modificato i dati senza
+sincronizzarsi, compare un avviso: scegli se tenere quelli del cloud o quelli del telefono (anche
+questa scelta chiede il PIN o l'impronta). L'app non sovrascrive mai in silenzio i dati salvati da
+un altro telefono.
 L'app rifiuta repository pubblici, per proteggere i dati dei clienti.

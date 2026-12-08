@@ -1805,7 +1805,7 @@ const LK='lavori-app',KT='lavori-sync-ts',KH='lavori-sync-hash';
 const gl=k=>{try{return localStorage.getItem(k)}catch(e){return null}},sl=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let db=null,uid=null,busy=false,again=false,st='init',lastRaw=gl(LK)||'',timer=null,lastOk=null,errTxt='',lastCheck=0;
 const sec=document.getElementById('backup');
-sec.insertAdjacentHTML('afterbegin','<div class="card" id="sy-c"><b>Sincronizzazione automatica</b><div class="mu" style="margin:6px 0 8px">Quello che inserisci viene salvato anche nel tuo repository privato GitHub. Su un telefono nuovo basta inserire gli stessi dati di collegamento: ritrovi tutto, foto comprese.</div><div id="sy-s" class="res w"></div><div class="wds" style="margin-top:8px"><button type="button" class="chip" id="sy-now">Sincronizza ora</button></div></div>');
+sec.insertAdjacentHTML('afterbegin','<div class="card" id="sy-c"><b>Sincronizzazione automatica</b><div class="mu" style="margin:6px 0 8px">Le modifiche vengono salvate nel tuo repository privato GitHub e scaricate da sole sugli altri tuoi telefoni, foto comprese. Su un telefono nuovo basta inserire gli stessi dati di collegamento. Puoi anche caricare o scaricare tu a mano: servono PIN o impronta, perché sostituiscono i dati.</div><div id="sy-s" class="res w"></div><div class="wds" style="margin-top:8px"><button type="button" class="chip" id="sy-now">Sincronizza ora</button><button type="button" class="chip" id="sy-up">⬆ Carica su cloud</button><button type="button" class="chip" id="sy-down">⬇ Scarica da cloud</button></div><div class="mu" id="sy-m" style="margin-top:6px"></div></div>');
 const $s=id=>document.getElementById(id);
 const hh=t=>new Date(t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
 function show(){
@@ -1821,13 +1821,14 @@ function fail(e){
   setSt('err',c==='quota_exceeded'?'Spazio del cloud esaurito: elimina qualche foto vecchia oppure usa il backup su file.':c==='resource_exhausted'?'Troppe richieste: riprovo tra poco.':'Non riesco a sincronizzare ('+(c||(e&&e.message)||'errore')+'). Riprovo più tardi.');
   clearTimeout(timer);timer=setTimeout(()=>{if(st==='err')push()},60000);
 }
-async function push(){
-  if(!db||!uid||st==='conflict')return;
+async function push(force){
+  if(!db||!uid||(st==='conflict'&&!force))return;
   if(busy){again=true;return}
   busy=true;setSt('sync');
   try{
     const raw=gl(LK)||'';if(!raw){setSt('ok');busy=false;return}
     const ts=Date.now(),meta=await SYNC.readMeta(db,uid);
+    if(!force&&meta&&meta.ts!==(+gl(KT)||null)){busy=false;banner(meta);return}   /* un altro telefono ha salvato nel frattempo: scegli tu cosa tenere */
     const keys=await keysIDB();let idx=await SYNC.readIdx(db,uid);
     if(keys){
       for(const id of keys){if(idx[id])continue;const v=await toStr(await fget(id));if(!v)continue;idx[id]=await SYNC.pushPhoto(db,uid,id,v);await SYNC.writeIdx(db,uid,idx)}
@@ -1851,12 +1852,35 @@ async function pull(meta){
     setTimeout(()=>{try{location.reload()}catch(e){$s('sy-s').textContent='Dati scaricati: chiudi e riapri l’app.'}},500);
   }catch(e){fail(e)}
 }
+const fmt=t=>new Date(t).toLocaleString('it-IT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+const msg=t=>{const e=$s('sy-m');if(e)e.textContent=t||''};
+const actUp=meta=>({title:'Caricare su cloud?',body:meta?'I dati nel cloud, salvati il '+fmt(meta.ts)+', saranno sostituiti con quelli di questo telefono.':'I dati di questo telefono saranno salvati nel cloud.',yes:'Carica',verb:'caricare',cls:''});
+const actDown=meta=>({title:'Scaricare dal cloud?',body:'I dati di questo telefono saranno sostituiti con quelli del cloud, salvati il '+fmt(meta.ts)+'. Le modifiche non ancora caricate andranno perse.',yes:'Scarica',verb:'scaricare'});
+function guard(act,go){
+  if(window.pgPin&&window.pgPin.ask)window.pgPin.ask({label:'',name:'',act},go);
+  else if(confirm(act.title+' '+act.body))go();
+}
+function forceUp(){
+  const b=document.getElementById('syncb');if(b)b.remove();
+  clearTimeout(timer);lastRaw=gl(LK)||'';
+  msg('');push(true).then(()=>{if(st==='ok')msg('Caricato nel cloud ✔')});
+}
+function forceDown(meta){
+  const b=document.getElementById('syncb');if(b)b.remove();
+  clearTimeout(timer);if(st==='conflict')st='err';
+  msg('');pull(meta);
+}
 function banner(meta){
   let b=document.getElementById('syncb');if(b)b.remove();
   b=document.createElement('div');b.id='syncb';
   b.style.cssText='position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:70;background:var(--card);color:var(--tx);border:1px solid var(--ye);border-radius:14px;padding:12px;box-shadow:0 6px 24px rgba(0,0,0,.3);font-size:14px';
   b.innerHTML='<b>Dati diversi nel cloud</b><div class="mu" style="margin:4px 0 8px">Nel tuo repository ci sono dati salvati il '+new Date(meta.ts).toLocaleString('it-IT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+', diversi da quelli di questo telefono. Quali vuoi tenere?</div><div class="wds"><button type="button" class="btn" data-sy="cloud">Usa quelli del cloud</button><button type="button" class="btn g" data-sy="local">Tieni questi</button><button type="button" class="btn g" data-sy="later">Più tardi</button></div>';
-  b.onclick=e=>{const a=e.target.dataset.sy;if(!a)return;b.remove();if(a==='cloud')pull(meta);else if(a==='local'){st='err';push()}};
+  b.onclick=e=>{
+    const a=e.target.dataset.sy;if(!a)return;
+    if(a==='later'){b.remove();return}
+    if(a==='cloud')guard(actDown(meta),()=>{b.remove();forceDown(meta)});
+    else if(a==='local')guard(actUp(meta),()=>{b.remove();forceUp()});
+  };
   document.body.appendChild(b);setSt('conflict');
 }
 async function check(){
@@ -1878,6 +1902,20 @@ async function init(){
   },4000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastCheck>20000&&st!=='sync')check()});
 }
+$s('sy-up').onclick=async()=>{
+  if(!db){show();return}
+  if(busy||st==='sync'){msg('Sto già sincronizzando: riprova tra un attimo.');return}
+  if(isEmpty()){msg('Su questo telefono non c’è ancora nulla da caricare.');return}
+  let meta=null;try{meta=await SYNC.readMeta(db,uid)}catch(e){fail(e);return}
+  msg('');guard(actUp(meta),forceUp);
+};
+$s('sy-down').onclick=async()=>{
+  if(!db){show();return}
+  if(busy||st==='sync'){msg('Sto già sincronizzando: riprova tra un attimo.');return}
+  let meta=null;try{meta=await SYNC.readMeta(db,uid)}catch(e){fail(e);return}
+  if(!meta){msg('Nel cloud non c’è ancora nulla da scaricare.');return}
+  msg('');guard(actDown(meta),()=>forceDown(meta));
+};
 $s('sy-now').onclick=()=>{if(!db){show();return}if(st==='conflict')return;st==='err'||st==='ok'?push():check()};
 show();init();
 })();
@@ -2712,10 +2750,11 @@ function forgot(after){
 function ask(d,go){
   mkBox();
   const p=getp();
+  const A=(d&&d.act)||{},Y=esc(A.yes||'Elimina'),CL=A.cls===undefined?' r':(A.cls?' '+A.cls:'');
   if(!p){
-    frame('<h3>Eliminare?</h3><p>L’operazione non si può annullare.</p>'+descr(d)
+    frame('<h3>'+esc(A.title||'Eliminare?')+'</h3><p>'+esc(A.body||'L’operazione non si può annullare.')+'</p>'+descr(d)
       +'<p class="mu" style="font-size:13px">Non hai ancora un PIN: puoi impostarlo in Impostazioni › Sicurezza.</p>'
-      +'<div class="pb"><button type="button" class="btn g" id="pc-n">Annulla</button><button type="button" class="chip" id="pc-s">Imposta un PIN</button><button type="button" class="btn r" id="pc-y">Elimina</button></div>');
+      +'<div class="pb"><button type="button" class="btn g" id="pc-n">Annulla</button><button type="button" class="chip" id="pc-s">Imposta un PIN</button><button type="button" class="btn'+CL+'" id="pc-y">'+Y+'</button></div>');
     $('#pc-n').onclick=close;
     $('#pc-s').onclick=()=>{close();window.goTab&&window.goTab('sicurezza')};
     $('#pc-y').onclick=()=>{close();go()};
@@ -2723,10 +2762,10 @@ function ask(d,go){
     return;
   }
   const useBio=bioOn();
-  frame('<h3>'+(useBio?'Conferma con impronta o PIN':'Conferma con il PIN')+'</h3><p>'+(useBio?'Appoggia il dito sul sensore oppure inserisci il PIN.':'Per eliminare inserisci il tuo PIN.')+'</p>'+descr(d)
+  frame('<h3>'+(A.title?esc(A.title):useBio?'Conferma con impronta o PIN':'Conferma con il PIN')+'</h3><p>'+(A.body?esc(A.body)+' ':'')+(useBio?'Appoggia il dito sul sensore oppure inserisci il PIN.':'Per '+esc(A.verb||'eliminare')+' inserisci il tuo PIN.')+'</p>'+descr(d)
     +'<input id="pc-i" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="6" placeholder="• • • •" aria-label="PIN">'
     +'<div class="pe" id="pc-e"></div>'
-    +'<div class="pb"><button type="button" class="chip" id="pc-f" style="margin-right:auto">PIN dimenticato?</button>'+(useBio?'<button type="button" class="chip" id="pc-bio">👆 Impronta</button>':'')+'<button type="button" class="btn g" id="pc-n">Annulla</button><button type="button" class="btn r" id="pc-y">Elimina</button></div>');
+    +'<div class="pb"><button type="button" class="chip" id="pc-f" style="margin-right:auto">PIN dimenticato?</button>'+(useBio?'<button type="button" class="chip" id="pc-bio">👆 Impronta</button>':'')+'<button type="button" class="btn g" id="pc-n">Annulla</button><button type="button" class="btn'+CL+'" id="pc-y">'+Y+'</button></div>');
   const inp=$('#pc-i'),err=$('#pc-e'),yes=$('#pc-y');
   const locked=()=>{
     const w=waitS();
