@@ -80,6 +80,13 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-
 .btn.g{background:var(--ac2);color:var(--ac)}.btn.r{background:transparent;color:var(--rd);padding:6px 8px}
 .job{display:flex;justify-content:space-between;gap:10px}
 .job b{font-size:17px}.mu{color:var(--mu);font-size:14px}
+/* scheda cliente: su schermo stretto nome/dati a sinistra, cifre a destra e pulsanti sotto; su schermo largo i pulsanti stanno in riga con nome e cifre */
+#clist{container-type:inline-size}
+.cc{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:start}
+.cc>.cn{grid-area:1/1;font-size:17px}.cc>.cd{grid-area:2/1}.cc>.cf{grid-area:1/2/3/3;text-align:right}
+.cc>.cb{grid-area:3/1/4/3;margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+@container (min-width:600px){.cc{grid-template-columns:auto minmax(0,1fr) auto;column-gap:16px}
+.cc>.cn{grid-area:1/1;align-self:center}.cc>.cb{grid-area:1/2;margin-top:0;align-self:center}.cc>.cf{grid-area:1/3/3/4}.cc>.cd{grid-area:2/1/3/3}}
 .amt{font-weight:700;white-space:nowrap}.pos{color:var(--ac)}.neg{color:var(--rd)}
 .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--ac2);color:var(--ac);font-weight:600}.tag.w{background:transparent;border:1px solid var(--ye);color:var(--ye)}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -566,7 +573,7 @@ function rClienti(){
   opt($('#jf'),'Tutti i clienti','');
   $('#clist').innerHTML=cs.length?cs.map(c=>{
     const L=S.jobs.filter(j=>j.cid===c.id),tot=L.reduce((a,j)=>a+j.amount,0),pend=L.filter(j=>!j.paid).reduce((a,j)=>a+j.amount,0);
-    return `<div class="card"><div class="job"><div><b>${esc(c.name)}</b>${c.phone?`<div class="mu"><a href="tel:${esc(c.phone)}" style="color:var(--ac)">📞 ${esc(c.phone)}</a></div>`:''}${c.addr?`<div class="mu">📍 ${esc(c.addr)}</div>`:''}${c.notes?`<div class="mu">${esc(c.notes)}</div>`:''}</div><div style="text-align:right"><div class="mu">${L.length} lavori</div><div class="amt">${eur(tot)}</div>${pend?`<span class="tag w">Da incassare ${eur(pend)}</span>`:''}</div></div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-co="${c.id}">📂 Scheda</button><button class="btn g" data-cv="${c.id}">Vedi lavori</button><button class="btn g" data-ce="${c.id}">Modifica</button><button class="btn r" data-cx="${c.id}">Elimina</button></div></div>`}).join(''):'<p class="mu">Nessun cliente. Crea la prima scheda qui sopra o a voce.</p>';
+    return `<div class="card cc"><b class="cn">${esc(c.name)}</b><div class="cd">${c.phone?`<div class="mu"><a href="tel:${esc(c.phone)}" style="color:var(--ac)">📞 ${esc(c.phone)}</a></div>`:''}${c.addr?`<div class="mu">📍 ${esc(c.addr)}</div>`:''}${c.notes?`<div class="mu">${esc(c.notes)}</div>`:''}</div><div class="cf"><div class="mu">${L.length} lavori</div><div class="amt">${eur(tot)}</div>${pend?`<span class="tag w">Da incassare ${eur(pend)}</span>`:''}</div><div class="cb"><button class="btn" data-co="${c.id}">📂 Scheda</button><button class="btn g" data-cv="${c.id}">Vedi lavori</button><button class="btn g" data-ce="${c.id}">Modifica</button><button class="btn r" data-cx="${c.id}">Elimina</button></div></div>`}).join(''):'<p class="mu">Nessun cliente. Crea la prima scheda qui sopra o a voce.</p>';
 }
 const autoPool=c=>{if(!c||S.pools.some(p=>p.cid===c.id))return;S.pools.push({id:uid(),name:'Piscina di '+c.name,cid:c.id,client:c.name,type:'',comp:0,shape:'rect',L:0,W:0,Dm:0,H:0,V:0,vol:0,notes:'',alert:'',att:[],auto:true})};
 let ced=null;
