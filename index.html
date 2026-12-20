@@ -168,7 +168,7 @@ details p{margin:6px 0;font-size:14px}.hide{display:none}.wds{display:flex;flex-
 
 <section id="clienti" class="hide">
 <div class="card"><div class="row"><input id="cn" placeholder="Nome cliente"><input id="cp" type="tel" placeholder="Telefono"></div>
-<input id="ca" placeholder="Indirizzo" style="margin-top:8px"><input id="cz" list="czl" placeholder="Zona (es. Fasano, Selva, Ostuni)" style="margin-top:8px"><datalist id="czl"></datalist><textarea id="cm" rows="2" placeholder="Note (accessi, orari, preferenze…)" style="margin-top:8px"></textarea>
+<input id="ca" placeholder="Indirizzo" style="margin-top:8px"><input id="cz" list="czl" placeholder="Zona predefinita (es. Fasano, Selva, Ostuni)" style="margin-top:8px"><datalist id="czl"></datalist><textarea id="cm" rows="2" placeholder="Note (accessi, orari, preferenze…)" style="margin-top:8px"></textarea>
 <div class="row" style="margin-top:8px"><button class="btn" id="cadd">Aggiungi cliente</button><button class="btn g hide" id="ccan">Annulla</button></div></div>
 <div id="clist"></div></section>
 
@@ -206,6 +206,7 @@ details p{margin:6px 0;font-size:14px}.hide{display:none}.wds{display:flex;flex-
 <div id="pt-schede">
 <button type="button" class="btn" id="pinew" style="width:100%;margin-bottom:10px">+ Aggiungi piscina</button>
 <div class="card hide" id="piform"><label style="cursor:pointer;display:block"><div id="piav" class="cov" style="margin:0 0 10px;border-radius:14px;border:1px dashed var(--bd)"><span style="font-size:15px;color:var(--mu)">📷 Tocca per aggiungere la foto di copertina</span></div><input id="piph" type="file" accept="image/*" style="display:none"></label><div class="row"><input id="pin" placeholder="Nome piscina (es. Piscina giardino)"><input id="pic" list="jcl" placeholder="Cliente (scrivi o scegli)" autocomplete="off"></div>
+<input id="piz" list="czl" placeholder="Zona (es. Fasano, Selva, Ostuni)" autocomplete="off" style="margin-top:8px">
 <select id="pity" style="margin-top:8px"><option value="">Tipo di piscina…</option><option value="skimmer">A skimmer</option><option value="sfioro">A sfioro (con vasca di compenso)</option><option value="infinity">Infinity edge</option><option value="spa">Vasca spa / idromassaggio</option><option value="fuori">Fuori terra</option><option value="bio">Biopiscina / naturale</option><option value="altro">Altro</option></select>
 <select id="pis" style="margin-top:8px"><option value="rect">Rettangolare</option><option value="round">Rotonda</option><option value="oval">Ovale</option><option value="man">Volume noto / forma irregolare</option></select>
 <div class="row" style="margin-top:8px"><input id="piL" type="number" step="any" inputmode="decimal" placeholder="Lunghezza (m)"><input id="piW" type="number" step="any" inputmode="decimal" placeholder="Larghezza (m)"><input id="piDm" class="hide" type="number" step="any" inputmode="decimal" placeholder="Diametro (m)"><input id="piH" type="number" step="any" inputmode="decimal" placeholder="Profondità media (m)"><input id="piV" class="hide" type="number" step="any" inputmode="decimal" placeholder="Volume (m³)"><input id="pico" class="hide" type="number" step="any" inputmode="decimal" placeholder="Vasca di compenso (m³)"></div>
@@ -611,30 +612,33 @@ function cname(j){const c=j.cid&&S.clients.find(c=>c.id===j.cid);return c?c.name
 const ZNONE='Senza zona';
 const zoneFromAddr=a=>{const p=String(a||'').replace(/,?\s*(Italia|Italy)\s*$/i,'').split(',').map(x=>x.trim()).filter(Boolean);if(p.length<2)return'';return p[p.length-1].replace(/\(.*?\)/g,'').replace(/\b\d{5}\b/g,'').replace(/\s+[A-Z]{2}$/,'').trim()};
 const cliZone=c=>{const z=c&&(c.zone!==undefined?c.zone:zoneFromAddr(c.addr));return String(z||'').trim()||ZNONE};
-const plZone=p=>{const c=S.clients.find(c=>c.id===p.cid)||S.clients.find(c=>c.name===p.client);return c?cliZone(c):ZNONE};
-const zoneGroups=(items,zf)=>{const m={};items.forEach(x=>{const z=zf(x),k=z.toLowerCase();(m[k]=m[k]||{z,l:[]}).l.push(x)});return Object.values(m).sort((a,b)=>a.z===ZNONE?1:b.z===ZNONE?-1:a.z.localeCompare(b.z,'it'))};
-const zoneList=()=>[...new Set(S.clients.map(cliZone).filter(z=>z!==ZNONE))].sort((a,b)=>a.localeCompare(b,'it'));
+const plClient=p=>S.clients.find(c=>c.id===p.cid)||S.clients.find(c=>c.name===p.client);
+const plZone=p=>{const z=String(p.zone||'').trim();if(z)return z;const c=plClient(p);return c?cliZone(c):ZNONE};
+const cliZones=c=>{const l=S.pools.filter(p=>plClient(p)===c);return l.length?[...new Set(l.map(plZone))]:[cliZone(c)]};
+const zoneGroups=(items,zf)=>{const m={};items.forEach(x=>[].concat(zf(x)).forEach(z=>{const k=z.toLowerCase();(m[k]=m[k]||{z,l:[]}).l.push(x)}));return Object.values(m).sort((a,b)=>a.z===ZNONE?1:b.z===ZNONE?-1:a.z.localeCompare(b.z,'it'))};
+const zoneList=()=>[...new Set([...S.clients.map(cliZone),...S.pools.map(plZone)].filter(z=>z!==ZNONE))].sort((a,b)=>a.localeCompare(b,'it'));
+const zoneNorm=z=>{z=String(z||'').trim().replace(/\s+/g,' ');const e=zoneList().find(x=>x.toLowerCase()===z.toLowerCase());return e||z};
 const zoneTile=(attr,z,n,pend)=>`<button class="ctile" type="button" ${attr}="${esc(z)}" aria-label="${esc(z)}, ${n}">${pend?'<i class="rd"></i>':''}<span class="n">${n}</span>${IC_ZONE}<b>${esc(z)}</b>${pend?`<span class="zs">${eur(pend)}</span>`:''}</button>`;
 const cliStat=c=>{const L=S.jobs.filter(j=>j.cid===c.id);return{L,tot:L.reduce((a,j)=>a+j.amount,0),pend:L.filter(j=>!j.paid).reduce((a,j)=>a+j.amount,0)}};
 const cliTile=c=>{const{L,pend}=cliStat(c);return `<button class="ctile ptile" type="button" data-cpop="${c.id}"><b>${esc(c.name)}</b>${c.phone?`<span class="pm">📞 ${esc(c.phone)}</span>`:''}${c.addr?`<span class="pm">📍 ${esc(c.addr)}</span>`:''}<span class="pf">${pend?`<span class="tag w">Da incassare ${eur(pend)}</span>`:`${L.length} ${L.length===1?'lavoro':'lavori'}`}</span></button>`};
 const cliBody=c=>{const{L,tot,pend}=cliStat(c);return `<div class="card"><div class="pdet">${c.phone?`<div class="mu"><a href="tel:${esc(c.phone)}">📞 ${esc(c.phone)}</a></div>`:''}${c.addr?`<div class="mu">📍 ${esc(c.addr)}</div>`:''}${c.notes?`<div class="mu">📝 ${esc(c.notes)}</div>`:''}${!c.phone&&!c.addr&&!c.notes?'<div class="mu">Nessun dettaglio salvato.</div>':''}</div><div class="pfig"><span class="mu">${L.length} ${L.length===1?'lavoro':'lavori'}</span><b class="amt">${eur(tot)}</b>${pend?`<span class="tag w">Da incassare ${eur(pend)}</span>`:''}</div></div><div class="pact"><button class="btn" data-co="${c.id}">📂 Scheda</button><button class="btn g" data-cv="${c.id}">Vedi lavori</button><button class="btn g" data-ce="${c.id}">Modifica</button><button class="btn r" data-cx="${c.id}">Elimina</button></div>`};
 function openCli(id,back){popOpen({back,get:()=>{const c=S.clients.find(c=>c.id===id);if(!c)return null;const n=cliStat(c).L.length;return{icon:IC_CLI,title:c.name,sub:n+(n===1?' lavoro':' lavori'),body:cliBody(c)}},act:clAct})}
-function openCliZone(z){popOpen({get:()=>{const l=S.clients.filter(c=>cliZone(c)===z);if(!l.length)return null;const pe=l.reduce((a,c)=>a+cliStat(c).pend,0);return{icon:IC_ZONE,title:z,sub:l.length+(l.length===1?' cliente':' clienti')+(pe?' · da incassare '+eur(pe):''),body:'<div class="cgrid c2">'+[...l].sort((a,b)=>a.name.localeCompare(b.name,'it')).map(cliTile).join('')+'</div>'}},act:e=>{const b=e.target.closest('[data-cpop]');if(b)openCli(b.dataset.cpop,()=>openCliZone(z))}})}
+function openCliZone(z){popOpen({get:()=>{const l=S.clients.filter(c=>cliZones(c).includes(z));if(!l.length)return null;const pe=l.reduce((a,c)=>a+cliStat(c).pend,0);return{icon:IC_ZONE,title:z,sub:l.length+(l.length===1?' cliente':' clienti')+(pe?' · da incassare '+eur(pe):''),body:'<div class="cgrid c2">'+[...l].sort((a,b)=>a.name.localeCompare(b.name,'it')).map(cliTile).join('')+'</div>'}},act:e=>{const b=e.target.closest('[data-cpop]');if(b)openCli(b.dataset.cpop,()=>openCliZone(z))}})}
 function rClienti(){
   const cs=[...S.clients].sort((a,b)=>a.name.localeCompare(b.name,'it'));
   const opt=(sel,first,extra)=>{const v=sel.value;sel.innerHTML=`<option value="">${first}</option>`+cs.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')+extra;if([...sel.options].some(o=>o.value===v))sel.value=v};
   $('#jcl').innerHTML=cs.map(c=>`<option value="${esc(c.name)}">`).join('');
   opt($('#jf'),'Tutti i clienti','');
   $('#czl').innerHTML=zoneList().map(z=>`<option value="${esc(z)}">`).join('');
-  $('#clist').innerHTML=cs.length?'<div class="cgrid">'+zoneGroups(cs,cliZone).map(g=>zoneTile('data-zone',g.z,g.l.length,g.l.reduce((a,c)=>a+cliStat(c).pend,0))).join('')+'</div>':'<p class="mu">Nessun cliente. Crea la prima scheda con “+ Aggiungi cliente” o a voce.</p>';
+  $('#clist').innerHTML=cs.length?'<div class="cgrid">'+zoneGroups(cs,cliZones).map(g=>zoneTile('data-zone',g.z,g.l.length,g.l.reduce((a,c)=>a+cliStat(c).pend,0))).join('')+'</div>':'<p class="mu">Nessun cliente. Crea la prima scheda con “+ Aggiungi cliente” o a voce.</p>';
 }
 const autoPool=c=>{if(!c||S.pools.some(p=>p.cid===c.id))return;S.pools.push({id:uid(),name:'Piscina di '+c.name,cid:c.id,client:c.name,type:'',comp:0,shape:'rect',L:0,W:0,Dm:0,H:0,V:0,vol:0,notes:'',alert:'',att:[],auto:true})};
-let ced=null;
-const cReset=()=>{ced=null;['cn','cp','ca','cz','cm'].forEach(i=>$('#'+i).value='');$('#cadd').textContent='Aggiungi cliente';$('#ccan').classList.add('hide')};
-$('#cadd').onclick=()=>{const n=$('#cn').value.trim();if(!n)return;const ad=$('#ca').value.trim();let z=$('#cz').value.trim()||zoneFromAddr(ad);const ez=zoneList().find(x=>x.toLowerCase()===z.toLowerCase());if(ez)z=ez;const d={name:n,phone:$('#cp').value.trim(),addr:ad,zone:z,notes:$('#cm').value.trim()};
+let ced=null,czAutoF=false,czOrig='';
+const cReset=()=>{ced=null;czAutoF=false;czOrig='';['cn','cp','ca','cz','cm'].forEach(i=>$('#'+i).value='');$('#cadd').textContent='Aggiungi cliente';$('#ccan').classList.add('hide')};
+$('#cadd').onclick=()=>{const n=$('#cn').value.trim();if(!n)return;const ad=$('#ca').value.trim();let z=$('#cz').value.trim()||zoneFromAddr(ad);if(ced&&czAutoF&&$('#cz').value.trim()===czOrig)z=zoneFromAddr(ad);z=zoneNorm(z);const d={name:n,phone:$('#cp').value.trim(),addr:ad,zone:z,notes:$('#cm').value.trim()};
   if(ced)Object.assign(S.clients.find(c=>c.id===ced),d);else{const nc={id:uid(),...d};S.clients.push(nc);autoPool(nc)}save();cReset();render()};
 $('#ccan').onclick=cReset;
-function clEdit(id){const c=S.clients.find(c=>c.id===id);if(!c)return;ced=c.id;$('#cn').value=c.name;$('#cp').value=c.phone;$('#ca').value=c.addr;$('#cz').value=c.zone!==undefined?c.zone:zoneFromAddr(c.addr);$('#cm').value=c.notes;$('#cadd').textContent='Salva modifiche';$('#ccan').classList.remove('hide')}
+function clEdit(id){const c=S.clients.find(c=>c.id===id);if(!c)return;ced=c.id;$('#cn').value=c.name;$('#cp').value=c.phone;$('#ca').value=c.addr;$('#cz').value=c.zone!==undefined?c.zone:zoneFromAddr(c.addr);czOrig=$('#cz').value.trim();czAutoF=c.zone===undefined||c.zone===zoneFromAddr(c.addr);$('#cm').value=c.notes;$('#cadd').textContent='Salva modifiche';$('#ccan').classList.remove('hide')}
 function clAct(e){const t=(e.target.closest('button')||e.target).dataset;
   if(t.zone!==undefined)openCliZone(t.zone);
   else if(t.cpop)openCli(t.cpop);
@@ -979,18 +983,22 @@ function pFormUi(){const s=$('#pis').value;
   $('#piL').classList.toggle('hide',!(s==='rect'||s==='oval'));$('#piW').classList.toggle('hide',!(s==='rect'||s==='oval'));
   $('#piDm').classList.toggle('hide',s!=='round');$('#pico').classList.toggle('hide',!['sfioro','infinity'].includes($('#pity').value));$('#piH').classList.toggle('hide',s==='man');$('#piV').classList.toggle('hide',s!=='man');
   const v=pVolCalc();$('#pivol').textContent=v?'Volume stimato: '+v.toLocaleString('it-IT')+' m³ ('+Math.round(v*1000).toLocaleString('it-IT')+' litri)':'Inserisci le dimensioni per calcolare il volume.'}
-const pReset=()=>{ped=null;['pin','pic','pity','pico','piL','piW','piDm','piH','piV','pino','pial'].forEach(i=>$('#'+i).value='');$('#piph').value='';avNew=null;avShow(null);alOld=[];alNew=[];alDel=[];$('#pialf').value='';alShow();$('#pis').value='rect';$('#piadd').textContent='Aggiungi piscina';$('#picn').classList.add('hide');try{window.pgPoolGeo&&pgPoolGeo.reset()}catch(e){}pFormUi()};
+const pReset=()=>{ped=null;['pin','pic','piz','pity','pico','piL','piW','piDm','piH','piV','pino','pial'].forEach(i=>$('#'+i).value='');$('#piph').value='';avNew=null;avShow(null);alOld=[];alNew=[];alDel=[];$('#pialf').value='';alShow();$('#pis').value='rect';$('#piadd').textContent='Aggiungi piscina';$('#picn').classList.add('hide');try{window.pgPoolGeo&&pgPoolGeo.reset()}catch(e){}pFormUi()};
 ['pity','pico','pis','piL','piW','piDm','piH','piV'].forEach(i=>{$('#'+i).oninput=pFormUi;$('#'+i).onchange=pFormUi});
 $('#picn').onclick=pReset;
+$('#piz').oninput=()=>{$('#piz').dataset.auto=''};
+$('#pic').addEventListener('input',()=>{const c=plCl($('#pic').value),z=$('#piz');if(!c)return;const cz=cliZone(c);if(cz!==ZNONE&&(!z.value.trim()||z.dataset.auto==='1')){z.value=cz;z.dataset.auto='1'}});
 $('#piadd').onclick=async()=>{const nm=$('#pin').value.trim(),v=pVolCalc();
   if(!nm||!v){$('#pivol').textContent='Inserisci nome e dimensioni (o il volume) per salvare.';return}
   const g=id=>parseFloat($('#'+id).value)||0,cn=$('#pic').value.trim(),n0=S.clients.length,cl=cn?ensureClient(cn):null;
   if(cl&&S.clients.length>n0)$('#say').textContent='Nuovo cliente “'+cl.name+'” salvato in anagrafica.';
-  const d={name:nm,cid:cl?cl.id:null,client:cl?cl.name:'',type:$('#pity').value,comp:g('pico'),shape:$('#pis').value,L:g('piL'),W:g('piW'),Dm:g('piDm'),H:g('piH'),V:g('piV'),vol:v,notes:$('#pino').value.trim(),alert:$('#pial').value.trim()};
+  let pz=zoneNorm($('#piz').value);if(cl&&pz===cliZone(cl))pz='';
+  const d={name:nm,zone:pz,cid:cl?cl.id:null,client:cl?cl.name:'',type:$('#pity').value,comp:g('pico'),shape:$('#pis').value,L:g('piL'),W:g('piW'),Dm:g('piDm'),H:g('piH'),V:g('piV'),vol:v,notes:$('#pino').value.trim(),alert:$('#pial').value.trim()};
   try{const gg=window.pgPoolGeo&&pgPoolGeo.get();if(gg)d.geo=gg;else if(ped)d.geo=null}catch(e){}
   if(avNew){try{const aid=uid();await fput(aid,avNew);const old=ped&&S.pools.find(p=>p.id===ped);if(old&&old.avatar)fdel(old.avatar);d.avatar=aid}catch(err){$('#say').textContent='Non riesco a salvare la foto su questo browser.'}}
   try{const ids=[...alOld];for(const s of alNew){const i=uid();await fput(i,s);ids.push(i)}alDel.forEach(i=>fdel(i));d.alertPh=ids}catch(err){$('#say').textContent='Non riesco a salvare le foto dell’avviso su questo browser.'}
   if(ped)Object.assign(S.pools.find(p=>p.id===ped),d);else{const emp=cl&&S.pools.find(p=>p.cid===cl.id&&p.auto&&!p.vol);if(emp){Object.assign(emp,d);delete emp.auto;setTimeout(()=>{const f=$('#piform'),bt=$('#pinew');if(f&&bt&&!f.classList.contains('hide'))bt.click()},900)}else S.pools.push({id:uid(),...d,att:[]})}try{window.pgPoolGeo&&pgPoolGeo.saved(cl,d)}catch(e){}save();pReset();render()};
+const plCl=n=>{const k=String(n||'').toLowerCase().trim();return k?S.clients.find(c=>c.name.toLowerCase()===k):null};
 function rPool(){
   const ps=[...S.pools].sort((a,b)=>a.name.localeCompare(b.name,'it')),sel=$('#pq'),v=sel.value;
   sel.innerHTML='<option value="">Volume manuale…</option>'+ps.map(p=>`<option value="${p.id}">${esc(p.name)} · ${p.vol} m³</option>`).join('');
@@ -1004,7 +1012,7 @@ const plName=p=>(S.clients.find(c=>c.id===p.cid)||{}).name||p.client||'—';
 function plAct(e){const t=(e.target.closest('button')||e.target).dataset;
   if(t.ppop)openPool(t.ppop);
   else if(t.pd){popClose();$('#pq').value=t.pd;rPool();pTab('dosi');scrollTo({top:0,behavior:'smooth'})}
-  else if(t.pe){popInner();const p=S.pools.find(p=>p.id===t.pe);ped=p.id;$('#pin').value=p.name;$('#pic').value=(S.clients.find(c=>c.id===p.cid)||{}).name||p.client||'';$('#pity').value=p.type||'';$('#pico').value=p.comp||'';$('#pis').value=p.shape;$('#piL').value=p.L||'';$('#piW').value=p.W||'';$('#piDm').value=p.Dm||'';$('#piH').value=p.H||'';$('#piV').value=p.V||'';$('#pino').value=p.notes||'';$('#pial').value=p.alert||'';avNew=null;avShow(null);alOld=[...(p.alertPh||[])];alNew=[];alDel=[];alShow();if(p.avatar)fget(p.avatar).then(a=>{if(a&&ped===p.id&&!avNew)avShow(a)});$('#piadd').textContent='Salva modifiche';$('#picn').classList.remove('hide');try{window.pgPoolGeo&&pgPoolGeo.load(p)}catch(e){}pFormUi();scrollTo({top:0,behavior:'smooth'})}
+  else if(t.pe){popInner();const p=S.pools.find(p=>p.id===t.pe);ped=p.id;$('#pin').value=p.name;$('#pic').value=(S.clients.find(c=>c.id===p.cid)||{}).name||p.client||'';{const z=plZone(p);$('#piz').value=z===ZNONE?'':z}$('#piz').dataset.auto='';$('#pity').value=p.type||'';$('#pico').value=p.comp||'';$('#pis').value=p.shape;$('#piL').value=p.L||'';$('#piW').value=p.W||'';$('#piDm').value=p.Dm||'';$('#piH').value=p.H||'';$('#piV').value=p.V||'';$('#pino').value=p.notes||'';$('#pial').value=p.alert||'';avNew=null;avShow(null);alOld=[...(p.alertPh||[])];alNew=[];alDel=[];alShow();if(p.avatar)fget(p.avatar).then(a=>{if(a&&ped===p.id&&!avNew)avShow(a)});$('#piadd').textContent='Salva modifiche';$('#picn').classList.remove('hide');try{window.pgPoolGeo&&pgPoolGeo.load(p)}catch(e){}pFormUi();scrollTo({top:0,behavior:'smooth'})}
   else if(t.px){const dp=S.pools.find(p=>p.id===t.px);if(dp){if(dp.avatar)fdel(dp.avatar);(dp.att||[]).forEach(a=>{if(a.ph)fdel(a.ph)});(dp.alertPh||[]).forEach(i=>fdel(i))}S.pools=S.pools.filter(p=>p.id!==t.px);save();render()}}
 $('#pilist').onclick=plAct;
 /* ---- foto, allegati e avvisi delle piscine ---- */
