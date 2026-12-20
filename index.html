@@ -80,6 +80,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-
 .btn.g{background:var(--ac2);color:var(--ac)}.btn.r{background:transparent;color:var(--rd);padding:6px 8px}
 .job{display:flex;justify-content:space-between;gap:10px}
 .job b{font-size:17px}.mu{color:var(--mu);font-size:14px}
+.card.rflag{border-color:var(--rd);box-shadow:inset 4px 0 0 var(--rd)}.rflag .job b,.rflag .amt{color:var(--rd)}
 /* scheda cliente: su schermo stretto nome/dati a sinistra, cifre a destra e pulsanti sotto; su schermo largo i pulsanti stanno in riga con nome e cifre */
 #clist{container-type:inline-size}
 .cc{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:start}
@@ -620,16 +621,17 @@ function rServ(){
   const ss=[...S.services].sort((a,b)=>a.name.localeCompare(b.name,'it')),sel=$('#js'),v=sel.value;
   sel.innerHTML='<option value="">Tipo di lavoro (scheda servizio)…</option>'+ss.map(s=>`<option value="${s.id}">${esc(s.name)}${s.price?' · '+eur(s.price):''}</option>`).join('')+'<option value="__new">+ Nuovo servizio</option>';
   if([...sel.options].some(o=>o.value===v))sel.value=v;
-  $('#slist').innerHTML=ss.length?ss.map(s=>{const n=S.jobs.filter(j=>j.sid===s.id).length;return `<div class="card"><div class="job"><div><b>${esc(s.name)}</b>${s.desc?`<div class="mu">${esc(s.desc)}</div>`:''}</div><div style="text-align:right"><div class="amt">${s.price?eur(s.price):'—'}</div><div class="mu">${n} volte</div></div></div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn g" data-su="${s.id}">Usa</button><button class="btn g" data-se="${s.id}">Modifica</button><button class="btn r" data-sx="${s.id}">Elimina</button></div></div>`}).join(''):'<p class="mu">Nessun servizio. Crea una scheda per i lavori che fai più spesso.</p>';
+  $('#slist').innerHTML=ss.length?ss.map(s=>{const n=S.jobs.filter(j=>j.sid===s.id).length;return `<div class="card${s.flag==='r'?' rflag':''}"><div class="job"><div><b>${esc(s.name)}</b>${s.desc?`<div class="mu">${esc(s.desc)}</div>`:''}</div><div style="text-align:right"><div class="amt">${s.price?eur(s.price):'—'}</div><div class="mu">${n} volte</div></div></div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn g" data-su="${s.id}">Usa</button><button class="btn g" data-se="${s.id}">Modifica</button>${s.flag==='r'?`<button class="btn g" data-sk="${s.id}">Conferma</button>`:''}<button class="btn r" data-sx="${s.id}">Elimina</button></div></div>`}).join(''):'<p class="mu">Nessun servizio. Crea una scheda per i lavori che fai più spesso.</p>';
 }
 let sed=null;
 const sReset=()=>{sed=null;['sn','sp','sd'].forEach(i=>$('#'+i).value='');$('#sadd').textContent='Aggiungi servizio';$('#scan').classList.add('hide')};
-$('#sadd').onclick=()=>{const n=$('#sn').value.trim();if(!n)return;const d={name:n,price:parseFloat($('#sp').value)||0,desc:$('#sd').value.trim()};if(sed)Object.assign(S.services.find(s=>s.id===sed),d);else S.services.push({id:uid(),...d});save();sReset();render()};
+$('#sadd').onclick=()=>{const n=$('#sn').value.trim();if(!n)return;const d={name:n,price:parseFloat($('#sp').value)||0,desc:$('#sd').value.trim()};if(sed)Object.assign(S.services.find(s=>s.id===sed),d,{flag:''});else S.services.push({id:uid(),...d});save();sReset();render()};
 $('#scan').onclick=sReset;
 function useS(id){const s=S.services.find(s=>s.id===id);if(!s)return;$('#jt').value=s.name;if(s.price)$('#ja').value=s.price;rtUpd()}
 $('#slist').onclick=e=>{const t=e.target.dataset;
   if(t.su){$('#js').value=t.su;useS(t.su);goTab('lavori')}
   else if(t.se){const s=S.services.find(s=>s.id===t.se);sed=s.id;$('#sn').value=s.name;$('#sp').value=s.price||'';$('#sd').value=s.desc||'';$('#sadd').textContent='Salva modifiche';$('#scan').classList.remove('hide');scrollTo({top:0,behavior:'smooth'})}
+  else if(t.sk){const s=S.services.find(s=>s.id===t.sk);if(s){s.flag='';save();render()}}
   else if(t.sx){S.services=S.services.filter(s=>s.id!==t.sx);S.jobs.forEach(j=>{if(j.sid===t.sx)j.sid=null});save();render()}};
 $('#js').onchange=()=>{const v=$('#js').value;if(v==='__new'){$('#js').value='';goTab('servizi');$('#sn').focus()}else if(v)useS(v)};
 /* ---- periodi bilancio ---- */
@@ -3720,7 +3722,7 @@ arm();                                                 /* da fermo: dopo qualche
 (function(){
 'use strict';
 if(typeof S==='undefined'||!S||!Array.isArray(S.services))return;
-var FLAG='listino-ord-1',FLAG2='listino-ord-2',FLAG3='listino-pul-1';
+var FLAG='listino-ord-1',FLAG2='listino-ord-2',FLAG3='listino-pul-1',FLAG4='listino-rosso-1';
 var COMPL='Analisi e regolazione dell’acqua, dosaggio prodotti, aspirazione del fondo, spazzolatura di pareti e linea di galleggiamento, pulizia skimmer e prefiltro, controllo di livello, pressione del filtro e automazioni. Vasca fino a 50 mc; prodotti a consumo.';
 var L=[
  ['sv-ord-01','Visita ordinaria completa',65,COMPL],
@@ -3769,18 +3771,20 @@ function run(){
   S.seeds=S.seeds||{};
   var primoGruppo=!!S.seeds[FLAG],ch=false,n=0,nl2=0,have={};
   S.services.forEach(function(x){have[x.id]=1;have[String(x.name||'').trim().toLowerCase()]=1});
-  function aggiungi(L,flag){
+  function aggiungi(L,flag,rosso){
     if(S.seeds[flag])return 0;
     var k=0;
     L.forEach(function(x){
       if(have[x[0]]||have[x[1].toLowerCase()])return;
-      S.services.push({id:x[0],name:x[1],price:x[2],desc:x[3]});have[x[0]]=have[x[1].toLowerCase()]=1;k++;
+      var v={id:x[0],name:x[1],price:x[2],desc:x[3]};if(rosso)v.flag='r';S.services.push(v);have[x[0]]=have[x[1].toLowerCase()]=1;k++;
     });
     S.seeds[flag]=Date.now();ch=true;return k;
   }
   n+=aggiungi(L,FLAG);
   if(primoGruppo){if(migra())ch=true}else S.seeds[FLAG2]=Date.now();
-  nl2=aggiungi(L2,FLAG3);n+=nl2;
+  nl2=aggiungi(L2,FLAG3,true);n+=nl2;
+  /* voci del secondo gruppo già presenti da prima: le segno in rosso una volta sola */
+  if(!S.seeds[FLAG4]){S.services.forEach(function(x){if(/^sv-pul-/.test(x.id)&&x.flag===undefined){x.flag='r';ch=true}});S.seeds[FLAG4]=Date.now();ch=true}
   if(!ch)return;
   try{save()}catch(e){}
   try{render()}catch(e){}
