@@ -106,6 +106,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-
 #catpop.frm .cps{border-radius:0 0 20px 20px;max-height:94vh;max-height:94dvh;box-shadow:0 10px 40px rgba(0,0,0,.35)}
 #catpop .cpb>.card>.cov{margin:-9px -11px 10px;max-height:32vh}#catpop .cpb .cov img{width:100%;height:32vh;max-height:32vh;object-fit:cover}
 .pm sup,.amt sup{font-size:.7em;line-height:0}
+.zh{display:flex;align-items:center;gap:10px;margin:18px 0 0;font-size:15px;font-weight:600;color:var(--ac);text-align:center}.zh:first-child{margin-top:6px}.zh::before,.zh::after{content:'';flex:1;height:1px;background:var(--bd)}.zh span{max-width:70%;overflow-wrap:anywhere}.zh+.cgrid{margin-top:10px}
 .ctile .zs{font-size:11.5px;line-height:1.2;color:var(--ye)}
 .pdet .mu{margin:3px 0;font-size:13px}.pdet a{color:var(--ac)}
 .pfig{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 2px}
@@ -996,13 +997,12 @@ function rPool(){
   sel.value=[...sel.options].some(o=>o.value===v)?v:'';
   $('#pqv').classList.toggle('hide',!!sel.value);
   const V=curVol();$('#pqi').textContent=V?'Volume usato: '+V.toLocaleString('it-IT')+' m³ ('+Math.round(V*1000).toLocaleString('it-IT')+' litri)':(sel.value?'Questa piscina non ha ancora le dimensioni: completa la scheda nella sezione Piscine.':'');
-  $('#pilist').innerHTML=ps.length?'<div class="cgrid">'+zoneGroups(ps,plZone).map(g=>zoneTile('data-pzone',g.z,g.l.length,0)).join('')+'</div>':'<p class="mu">Nessuna piscina. Registra la prima con “+ Aggiungi piscina”: le dimensioni calcolano il volume e lo riusi nei dosaggi.</p>';
+  $('#pilist').innerHTML=ps.length?zoneGroups(ps,plZone).map(g=>`<h3 class="zh"><span>${esc(g.z)}</span></h3><div class="cgrid c2">${g.l.map(poolTile).join('')}</div>`).join(''):'<p class="mu">Nessuna piscina. Registra la prima con “+ Aggiungi piscina”: le dimensioni calcolano il volume e lo riusi nei dosaggi.</p>';
   pcalcAll();
 }
 const plName=p=>(S.clients.find(c=>c.id===p.cid)||{}).name||p.client||'—';
 function plAct(e){const t=(e.target.closest('button')||e.target).dataset;
-  if(t.pzone!==undefined)openPoolZone(t.pzone);
-  else if(t.ppop)openPool(t.ppop);
+  if(t.ppop)openPool(t.ppop);
   else if(t.pd){popClose();$('#pq').value=t.pd;rPool();pTab('dosi');scrollTo({top:0,behavior:'smooth'})}
   else if(t.pe){popInner();const p=S.pools.find(p=>p.id===t.pe);ped=p.id;$('#pin').value=p.name;$('#pic').value=(S.clients.find(c=>c.id===p.cid)||{}).name||p.client||'';$('#pity').value=p.type||'';$('#pico').value=p.comp||'';$('#pis').value=p.shape;$('#piL').value=p.L||'';$('#piW').value=p.W||'';$('#piDm').value=p.Dm||'';$('#piH').value=p.H||'';$('#piV').value=p.V||'';$('#pino').value=p.notes||'';$('#pial').value=p.alert||'';avNew=null;avShow(null);alOld=[...(p.alertPh||[])];alNew=[];alDel=[];alShow();if(p.avatar)fget(p.avatar).then(a=>{if(a&&ped===p.id&&!avNew)avShow(a)});$('#piadd').textContent='Salva modifiche';$('#picn').classList.remove('hide');try{window.pgPoolGeo&&pgPoolGeo.load(p)}catch(e){}pFormUi();scrollTo({top:0,behavior:'smooth'})}
   else if(t.px){const dp=S.pools.find(p=>p.id===t.px);if(dp){if(dp.avatar)fdel(dp.avatar);(dp.att||[]).forEach(a=>{if(a.ph)fdel(a.ph)});(dp.alertPh||[]).forEach(i=>fdel(i))}S.pools=S.pools.filter(p=>p.id!==t.px);save();render()}}
@@ -1041,7 +1041,6 @@ const plClick=async e=>{
 const poolTile=p=>{const cn=plName(p),al=p.alert||(p.alertPh||[]).length;
   return `<button class="ctile ptile pltile" type="button" data-ppop="${p.id}"><span class="pph">${p.avatar?`<img data-ph="${p.avatar}" alt="">`:'🏊'}${al?'<i class="pal">⚠️</i>':''}</span><span class="pbx"><b>${esc(p.name)}</b><span class="pm">👤 ${esc(cn)}</span><span class="pm">${p.vol?p.vol.toLocaleString('it-IT')+' m<sup>3</sup>':'Da completare'}${PTY[p.type]?' · '+PTY[p.type]:''}</span>${p.vol?`<span class="pm">${pDims(p)}</span>`:''}</span></button>`};
 function openPool(id,back){pOpen.add(id);popOpen({back,get:()=>{const p=S.pools.find(p=>p.id===id);if(!p)return null;return{icon:IC_POOL,title:p.name,sub:'👤 '+esc(plName(p))+(p.vol?' · '+p.vol.toLocaleString('it-IT')+' m<sup>3</sup>':''),body:poolCard(p,plName(p))}},act:plAct,setup:m=>{m.addEventListener('toggle',plToggle,true);m.addEventListener('change',plChange);m.addEventListener('click',plClick)}})}
-function openPoolZone(z){popOpen({get:()=>{const l=S.pools.filter(p=>plZone(p)===z);if(!l.length)return null;return{icon:IC_ZONE,title:z,sub:l.length+(l.length===1?' piscina':' piscine'),body:'<div class="cgrid c2">'+[...l].sort((a,b)=>a.name.localeCompare(b.name,'it')).map(poolTile).join('')+'</div>'}},act:e=>{const b=e.target.closest('[data-ppop]');if(b)openPool(b.dataset.ppop,()=>openPoolZone(z))}})}
 $('#cscheda').addEventListener('click',e=>{if(e.target.dataset.ph!==undefined&&e.target.src){$('#lb img').src=e.target.src;$('#lb').classList.remove('hide')}});
 new MutationObserver(loadPh).observe($('#pilist'),{childList:true});
 new MutationObserver(loadPh).observe($('#cscheda'),{childList:true});
