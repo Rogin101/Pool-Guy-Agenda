@@ -92,11 +92,13 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-
 .ctile .rd{position:absolute;top:10px;left:10px;width:8px;height:8px;border-radius:50%;background:var(--rd)}
 #catpop{position:fixed;inset:0;z-index:9000;background:rgba(10,30,50,.55);display:flex;align-items:flex-end;justify-content:center}
 #catpop .cps{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:88vh;max-height:88dvh;display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
-#catpop .cph{display:flex;align-items:center;gap:12px;padding:14px 14px 12px 16px;border-bottom:1px solid var(--bd)}
-#catpop .cph svg{width:30px;height:30px;color:var(--ac);flex:0 0 auto}
-#catpop .cph div{flex:1;min-width:0}#catpop .cph b{display:block;font-size:17px;line-height:1.2}#catpop .cph span{font-size:13px;color:var(--mu)}
-#catpop .cpx{flex:0 0 40px;height:40px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
-#catpop .cpb{overflow-y:auto;overscroll-behavior:contain;padding:12px 14px calc(16px + env(safe-area-inset-bottom,0px))}
+#catpop .cph{display:flex;align-items:center;gap:10px;padding:7px 10px 7px 14px;border-bottom:1px solid var(--bd)}
+#catpop .cph svg{width:24px;height:24px;color:var(--ac);flex:0 0 auto}
+#catpop .cph div{flex:1;min-width:0}#catpop .cph b{display:block;font-size:15px;line-height:1.2}#catpop .cph span{font-size:12px;color:var(--mu)}
+#catpop .cpx{flex:0 0 32px;height:32px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#catpop .cpb{overflow-y:auto;overscroll-behavior:contain;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+#catpop .cpb .card{padding:9px 11px;margin-bottom:8px}#catpop .cpb .job b{font-size:14.5px}#catpop .cpb .amt{font-size:15px}#catpop .cpb .mu{font-size:12px}
+#catpop .cpb .btn{padding:6px 11px;font-size:13px}#catpop .cpb .btn.r{padding:6px 8px}
 #catpop .cpb .card:last-child{margin-bottom:0}
 @media (min-width:700px){#catpop{align-items:center}#catpop .cps{border-radius:20px;max-height:80vh}}
 .card.rflag{border-color:var(--rd);box-shadow:inset 4px 0 0 var(--rd)}.rflag .job b,.rflag .amt{color:var(--rd)}
@@ -4046,6 +4048,44 @@ setInterval(check,60000);
 addEventListener('load',()=>setTimeout(()=>{paint();check();const c=cfg();if(c.on&&can())psync(true)},2500));
 paint();
 window.pgNotif={check,plan,cfg};
+})();
+
+</script>
+<script>
+/* slim.js */
+/* Barre più sottili e font un po' più piccolo: barra azzurra della sezione, barra in basso, assistente vocale, pop-up, righe delle impostazioni */
+(function(){
+'use strict';
+var st=document.createElement('style');st.id='pg-slim';
+st.textContent=
+/* barra azzurra della sezione (quando il logo è sceso) */
+'html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 42px)}'+
+'#wvs{font-size:clamp(10.5px,3.1vw,12.5px)!important}'+
+'#wv.c{padding:5px 0 5px!important;margin-bottom:8px!important}'+
+'#wv.c::after{height:30px;border-radius:0 0 50% 50% / 0 0 15px 15px}'+
+/* barra delle sezioni in basso */
+'#nav{padding:3px 6px calc(3px + env(safe-area-inset-bottom,0px))}'+
+'#nav button{padding:5px 2px;font-size:11px;border-radius:12px}'+
+'#nav button span{flex:0 0 22px;height:22px}'+
+'#nav button svg{width:22px;height:22px}'+
+'#nav button .tl{height:22px}'+
+/* assistente vocale */
+'#vb{padding:6px 12px 6px!important}'+
+'#vb #say{font-size:12.5px;line-height:1.3;min-height:16px;margin-bottom:4px}'+
+'#vb #mic{width:42px;height:42px;flex:0 0 42px;font-size:19px}'+
+'#vb .vr{gap:6px}'+
+'#vb .vr input{font-size:14px;padding:7px 10px}'+
+'#vb .vr .btn{padding:8px 12px;font-size:14px}'+
+'#vb details{margin:2px 0 0}#vb summary{font-size:12.5px;padding:2px 0}'+
+'#vbt{top:-22px;height:22px;width:46px;margin-left:-23px;font-size:16px}'+
+'#vb.min #mic{width:42px;height:42px;flex:0 0 42px;font-size:19px}'+
+'#vb.min .in{padding:0 12px 8px}'+
+'#vb.min #vbt{width:30px;height:30px;margin:0}'+
+/* righe delle impostazioni */
+'.srow{padding:10px 12px;margin:0 0 6px;gap:10px}'+
+'.srow .sx b{font-size:15px}.srow .sx span{font-size:12px;margin-top:1px}'+
+'';
+document.head.appendChild(st);
 })();
 
 </script>
