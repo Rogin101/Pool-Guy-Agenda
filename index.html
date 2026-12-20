@@ -3714,6 +3714,50 @@ arm();                                                 /* da fermo: dopo qualche
 
 </script>
 <script>
+/* listino.js */
+/* Listino manutenzione ordinaria: viene aggiunto ai servizi una sola volta (voci già presenti con lo stesso nome non vengono toccate).
+   Prezzi in euro a intervento, manodopera; prodotti chimici e ricambi a consumo. Valgono per una piscina privata fino a 50 mc: modificali dalla scheda Servizi. */
+(function(){
+'use strict';
+if(typeof S==='undefined'||!S||!Array.isArray(S.services))return;
+var FLAG='listino-ord-1';
+var COMPL='Analisi e regolazione dell’acqua, dosaggio prodotti, aspirazione del fondo, spazzolatura di pareti e linea di galleggiamento, pulizia skimmer e prefiltro, controllo di livello, pressione del filtro e automazioni. Vasca fino a 50 mc; prodotti a consumo.';
+var L=[
+ ['sv-ord-01','Visita ordinaria completa',65,COMPL],
+ ['sv-ord-02','Visita ordinaria completa (abbonamento settimanale)',50,'Visita completa ogni settimana con contratto stagionale. Vasca fino a 50 mc; prodotti a consumo.'],
+ ['sv-ord-03','Visita ordinaria completa (abbonamento quindicinale)',55,'Visita completa ogni due settimane con contratto stagionale. Vasca fino a 50 mc; prodotti a consumo.'],
+ ['sv-ord-04','Canone mensile manutenzione ordinaria',190,'4 visite complete al mese (circa 47,50 € a visita). Vasca fino a 50 mc; prodotti a consumo.'],
+ ['sv-ord-05','Analisi acqua e regolazione valori',25,'pH, disinfettante (cloro libero, bromo, ossigeno), alcalinità, durezza calcica e acido cianurico, con correzione dei valori.'],
+ ['sv-ord-06','Dosaggio prodotti chimici',15,'Cloro, correttori di pH, antialghe, flocculanti o svernanti. Solo manodopera, prodotti a consumo.'],
+ ['sv-ord-07','Aspirazione fondo vasca',30,'Passaggio dell’aspirafango, manuale o idraulico, sul fondo della vasca.'],
+ ['sv-ord-08','Spazzolatura pareti e linea di galleggiamento',25,'Eliminazione dei depositi di grasso e di calcare.'],
+ ['sv-ord-09','Pulizia skimmer e prefiltro pompa',15,'Svuotamento dei cestelli da foglie, insetti e sporcizia.'],
+ ['sv-ord-10','Rabbocco livello acqua',10,'Controllo e ripristino del livello ottimale dell’acqua in vasca.'],
+ ['sv-ord-11','Lavaggio filtro a sabbia',25,'Controlavaggio (backwash) e risciacquo del filtro.'],
+ ['sv-ord-12','Pulizia cartucce filtranti',30,'Lavaggio delle cartucce del filtro.'],
+ ['sv-ord-13','Sostituzione cartucce filtranti',25,'Manodopera; cartucce escluse.'],
+ ['sv-ord-14','Verifica pressione filtro',10,'Controllo del manometro per valutare lo stato di intasamento.'],
+ ['sv-ord-15','Controllo automazioni e impianto',25,'Centraline di dosaggio automatico, clorinatore al sale, pompa di calore e fari d’illuminazione.']
+];
+function run(){
+  S.seeds=S.seeds||{};
+  if(S.seeds[FLAG])return;
+  var have={},n=0;
+  S.services.forEach(function(s){have[s.id]=1;have[String(s.name||'').trim().toLowerCase()]=1});
+  L.forEach(function(x){
+    if(have[x[0]]||have[x[1].toLowerCase()])return;
+    S.services.push({id:x[0],name:x[1],price:x[2],desc:x[3]});n++;
+  });
+  S.seeds[FLAG]=Date.now();
+  try{save()}catch(e){}
+  try{render()}catch(e){}
+  if(n){var sy=document.getElementById('say');if(sy)sy.textContent='Ho aggiunto '+n+' voci di listino alla manutenzione ordinaria: le trovi in Servizi.'}
+}
+run();
+})();
+
+</script>
+<script>
 /* notif.js */
 /* Notifiche: sezione in Impostazioni (interruttore generale + uno per ogni tipo) e promemoria dell'app */
 (function(){
