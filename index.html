@@ -3722,7 +3722,7 @@ arm();                                                 /* da fermo: dopo qualche
 (function(){
 'use strict';
 if(typeof S==='undefined'||!S||!Array.isArray(S.services))return;
-var FLAG='listino-ord-1',FLAG2='listino-ord-2',FLAG3='listino-pul-1',FLAG4='listino-rosso-1';
+var FLAG='listino-ord-1',FLAG2='listino-ord-2',FLAG3='listino-pul-1',FLAG4='listino-rosso-1',FLAG5='listino-rosso-2';
 var COMPL='Analisi e regolazione dell’acqua, dosaggio prodotti, aspirazione del fondo, spazzolatura di pareti e linea di galleggiamento, pulizia skimmer e prefiltro, controllo di livello, pressione del filtro e automazioni. Vasca fino a 50 mc; prodotti a consumo.';
 var L=[
  ['sv-ord-01','Visita ordinaria completa',65,COMPL],
@@ -3780,11 +3780,13 @@ function run(){
     });
     S.seeds[flag]=Date.now();ch=true;return k;
   }
-  n+=aggiungi(L,FLAG);
+  n+=aggiungi(L,FLAG,true);
   if(primoGruppo){if(migra())ch=true}else S.seeds[FLAG2]=Date.now();
   nl2=aggiungi(L2,FLAG3,true);n+=nl2;
   /* voci del secondo gruppo già presenti da prima: le segno in rosso una volta sola */
   if(!S.seeds[FLAG4]){S.services.forEach(function(x){if(/^sv-pul-/.test(x.id)&&x.flag===undefined){x.flag='r';ch=true}});S.seeds[FLAG4]=Date.now();ch=true}
+  /* anche le 15 voci della manutenzione ordinaria: segnate in rosso una volta sola */
+  if(!S.seeds[FLAG5]){S.services.forEach(function(x){if(/^sv-ord-/.test(x.id)&&x.flag===undefined){x.flag='r';ch=true}});S.seeds[FLAG5]=Date.now();ch=true}
   if(!ch)return;
   try{save()}catch(e){}
   try{render()}catch(e){}
