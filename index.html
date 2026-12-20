@@ -80,7 +80,10 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-
 .btn.g{background:var(--ac2);color:var(--ac)}.btn.r{background:transparent;color:var(--rd);padding:6px 8px}
 .job{display:flex;justify-content:space-between;gap:10px}
 .job b{font-size:17px}.mu{color:var(--mu);font-size:14px}
-.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:14px 0}
+#slist{container-type:inline-size}
+.cgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:14px 0}
+.cgrid .ctile{flex:0 0 calc((100% - 20px)/3)}
+@container (min-width:600px){.cgrid .ctile{flex-basis:calc((100% - 40px)/5)}}
 .ctile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:112px;padding:16px 8px 12px;border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer;text-align:center;-webkit-tap-highlight-color:transparent}
 .ctile:active{background:var(--ac2)}
 .ctile svg{width:36px;height:36px;color:var(--ac);flex:0 0 auto}
