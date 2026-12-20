@@ -3715,12 +3715,12 @@ arm();                                                 /* da fermo: dopo qualche
 </script>
 <script>
 /* listino.js */
-/* Listino manutenzione ordinaria: viene aggiunto ai servizi una sola volta (voci già presenti con lo stesso nome non vengono toccate).
+/* Listino manutenzione ordinaria + servizi di pulizia e manutenzione piscine: vengono aggiunti ai servizi una sola volta per gruppo (voci già presenti con lo stesso nome non vengono toccate).
    Prezzi in euro a intervento, manodopera; prodotti chimici e ricambi a consumo. Valgono per una piscina privata fino a 50 mc: modificali dalla scheda Servizi. */
 (function(){
 'use strict';
 if(typeof S==='undefined'||!S||!Array.isArray(S.services))return;
-var FLAG='listino-ord-1',FLAG2='listino-ord-2';
+var FLAG='listino-ord-1',FLAG2='listino-ord-2',FLAG3='listino-pul-1';
 var COMPL='Analisi e regolazione dell’acqua, dosaggio prodotti, aspirazione del fondo, spazzolatura di pareti e linea di galleggiamento, pulizia skimmer e prefiltro, controllo di livello, pressione del filtro e automazioni. Vasca fino a 50 mc; prodotti a consumo.';
 var L=[
  ['sv-ord-01','Visita ordinaria completa',65,COMPL],
@@ -3739,6 +3739,20 @@ var L=[
  ['sv-ord-14','Verifica pressione filtro',10,'Controllo del manometro per valutare lo stato di intasamento.'],
  ['sv-ord-15','Controllo automazioni e impianto',25,'Centraline di dosaggio automatico, clorinatore al sale, pompa di calore e fari d’illuminazione.']
 ];
+/* Servizi di pulizia e manutenzione piscine (stagionali e straordinari di sola pulizia/trattamento): nessun intervento su impianti elettrici o idraulici */
+var L2=[
+ ['sv-pul-01','Apertura stagionale piscina',150,'Rimozione e pulizia del telo invernale, lavaggio delle pareti, rabbocco, trattamento d’urto e riavvio della filtrazione. Vasca fino a 50 mc; prodotti a consumo.'],
+ ['sv-pul-02','Chiusura stagionale piscina (invernaggio)',140,'Pulizia profonda finale, trattamento con svernante, abbassamento del livello, galleggianti antigelo e posa della copertura invernale. Vasca fino a 50 mc; prodotti a consumo.'],
+ ['sv-pul-03','Trattamento acqua verde o torbida',110,'Intervento d’urto contro alghe, torbidità, metalli o precipitazioni calcaree, con flocculazione e aspirazione. Visite di controllo a parte; prodotti a consumo.'],
+ ['sv-pul-04','Trattamento d’urto (clorazione shock)',40,'Clorazione shock e riequilibrio dei valori. Prodotti a consumo.'],
+ ['sv-pul-05','Disincrostazione anticalcare vasca',200,'Lavaggio acido delle pareti a vasca vuota per rimuovere i depositi calcarei. Vasca fino a 50 mc; prodotti a consumo.'],
+ ['sv-pul-06','Pulizia profonda bagnasciuga e solarium',90,'Lavaggio professionale con idropulitrice del bordo vasca e della pavimentazione, fino a 40 mq.'],
+ ['sv-pul-07','Lavaggio telo e copertura',35,'Pulizia e asciugatura del telo invernale o della copertura prima del rimessaggio.'],
+ ['sv-pul-08','Sostituzione sabbia o vetro filtrante',120,'Manodopera per il cambio del materiale filtrante (ogni 3-5 anni); sabbia o vetro a consumo.'],
+ ['sv-pul-09','Taratura sonde pH e redox',30,'Calibrazione delle sonde e controllo dei valori letti dalla centralina di dosaggio.'],
+ ['sv-pul-10','Pulizia cella clorinatore al sale',30,'Pulizia della cella dai depositi di calcare e controllo dell’efficienza.'],
+ ['sv-pul-11','Pulizia e controllo robot piscina',30,'Pulizia di filtri e spazzole e controllo del funzionamento.']
+];
 /* prezzi della prima versione dei tre abbonamenti: se non li hai modificati tu, li porto ai valori aggiornati */
 var OLD={'sv-ord-02':[50,45],'sv-ord-03':[55,50],'sv-ord-04':[190,175]};
 function migra(){
@@ -3753,17 +3767,24 @@ function migra(){
 }
 function run(){
   S.seeds=S.seeds||{};
-  if(S.seeds[FLAG]){if(migra()){try{save()}catch(e){}try{render()}catch(e){}}return}
-  var have={},n=0;
-  S.services.forEach(function(s){have[s.id]=1;have[String(s.name||'').trim().toLowerCase()]=1});
-  L.forEach(function(x){
-    if(have[x[0]]||have[x[1].toLowerCase()])return;
-    S.services.push({id:x[0],name:x[1],price:x[2],desc:x[3]});n++;
-  });
-  S.seeds[FLAG]=Date.now();S.seeds[FLAG2]=Date.now();
+  var primoGruppo=!!S.seeds[FLAG],ch=false,n=0,nl2=0,have={};
+  S.services.forEach(function(x){have[x.id]=1;have[String(x.name||'').trim().toLowerCase()]=1});
+  function aggiungi(L,flag){
+    if(S.seeds[flag])return 0;
+    var k=0;
+    L.forEach(function(x){
+      if(have[x[0]]||have[x[1].toLowerCase()])return;
+      S.services.push({id:x[0],name:x[1],price:x[2],desc:x[3]});have[x[0]]=have[x[1].toLowerCase()]=1;k++;
+    });
+    S.seeds[flag]=Date.now();ch=true;return k;
+  }
+  n+=aggiungi(L,FLAG);
+  if(primoGruppo){if(migra())ch=true}else S.seeds[FLAG2]=Date.now();
+  nl2=aggiungi(L2,FLAG3);n+=nl2;
+  if(!ch)return;
   try{save()}catch(e){}
   try{render()}catch(e){}
-  if(n){var sy=document.getElementById('say');if(sy)sy.textContent='Ho aggiunto '+n+' voci di listino alla manutenzione ordinaria: le trovi in Servizi.'}
+  if(n){var sy=document.getElementById('say');if(sy)sy.textContent='Ho aggiunto '+n+' voci al listino servizi'+(nl2&&nl2===n?' (apertura e chiusura stagionale, trattamenti, pulizie)':' di manutenzione e pulizia piscine')+': le trovi in Servizi.'}
 }
 run();
 })();
