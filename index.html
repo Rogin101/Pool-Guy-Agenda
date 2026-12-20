@@ -95,6 +95,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-
 #catpop .cph{display:flex;align-items:center;gap:10px;padding:7px 10px 7px 14px;border-bottom:1px solid var(--bd)}
 #catpop .cph svg{width:24px;height:24px;color:var(--ac);flex:0 0 auto}
 #catpop .cph div{flex:1;min-width:0}#catpop .cph b{display:block;font-size:15px;line-height:1.2}#catpop .cph span{font-size:12px;color:var(--mu)}
+#catpop .cpk{flex:0 0 32px;height:32px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:0;display:none;align-items:center;justify-content:center;cursor:pointer}#catpop.bk .cpk{display:flex}
 #catpop .cpx{flex:0 0 32px;height:32px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
 #catpop .cpb{overflow-y:auto;overscroll-behavior:contain;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px))}
 #catpop .cpb .card{padding:9px 11px;margin-bottom:8px}#catpop .cpb .job b{font-size:14.5px}#catpop .cpb .amt{font-size:15px}#catpop .cpb .mu{font-size:12px}
@@ -105,6 +106,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-
 #catpop.frm .cps{border-radius:0 0 20px 20px;max-height:94vh;max-height:94dvh;box-shadow:0 10px 40px rgba(0,0,0,.35)}
 #catpop .cpb>.card>.cov{margin:-9px -11px 10px;max-height:32vh}#catpop .cpb .cov img{width:100%;height:32vh;max-height:32vh;object-fit:cover}
 .pm sup,.amt sup{font-size:.7em;line-height:0}
+.ctile .zs{font-size:11.5px;line-height:1.2;color:var(--ye)}
 .pdet .mu{margin:3px 0;font-size:13px}.pdet a{color:var(--ac)}
 .pfig{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 2px}
 .pact{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
@@ -165,7 +167,7 @@ details p{margin:6px 0;font-size:14px}.hide{display:none}.wds{display:flex;flex-
 
 <section id="clienti" class="hide">
 <div class="card"><div class="row"><input id="cn" placeholder="Nome cliente"><input id="cp" type="tel" placeholder="Telefono"></div>
-<input id="ca" placeholder="Indirizzo" style="margin-top:8px"><textarea id="cm" rows="2" placeholder="Note (accessi, orari, preferenze…)" style="margin-top:8px"></textarea>
+<input id="ca" placeholder="Indirizzo" style="margin-top:8px"><input id="cz" list="czl" placeholder="Zona (es. Fasano, Selva, Ostuni)" style="margin-top:8px"><datalist id="czl"></datalist><textarea id="cm" rows="2" placeholder="Note (accessi, orari, preferenze…)" style="margin-top:8px"></textarea>
 <div class="row" style="margin-top:8px"><button class="btn" id="cadd">Aggiungi cliente</button><button class="btn g hide" id="ccan">Annulla</button></div></div>
 <div id="clist"></div></section>
 
@@ -605,26 +607,36 @@ const tc=s=>s.replace(/(^|\s)(\p{L})/gu,(a,b,c)=>b+c.toUpperCase());
 function getClient(n){const k=n.toLowerCase().trim();let c=S.clients.find(c=>c.name.toLowerCase()===k)||S.clients.find(c=>c.name.toLowerCase().includes(k)||k.includes(c.name.toLowerCase()));if(!c){c={id:uid(),name:tc(n),phone:'',addr:'',notes:''};S.clients.push(c)}return c}
 function ensureClient(n){const k=n.toLowerCase().trim();let c=S.clients.find(c=>c.name.toLowerCase()===k);if(!c){c={id:uid(),name:tc(n.trim()),phone:'',addr:'',notes:''};S.clients.push(c)}return c}
 function cname(j){const c=j.cid&&S.clients.find(c=>c.id===j.cid);return c?c.name:(j.client||'')}
+const ZNONE='Senza zona';
+const zoneFromAddr=a=>{const p=String(a||'').replace(/,?\s*(Italia|Italy)\s*$/i,'').split(',').map(x=>x.trim()).filter(Boolean);if(p.length<2)return'';return p[p.length-1].replace(/\(.*?\)/g,'').replace(/\b\d{5}\b/g,'').replace(/\s+[A-Z]{2}$/,'').trim()};
+const cliZone=c=>{const z=c&&(c.zone!==undefined?c.zone:zoneFromAddr(c.addr));return String(z||'').trim()||ZNONE};
+const plZone=p=>{const c=S.clients.find(c=>c.id===p.cid)||S.clients.find(c=>c.name===p.client);return c?cliZone(c):ZNONE};
+const zoneGroups=(items,zf)=>{const m={};items.forEach(x=>{const z=zf(x),k=z.toLowerCase();(m[k]=m[k]||{z,l:[]}).l.push(x)});return Object.values(m).sort((a,b)=>a.z===ZNONE?1:b.z===ZNONE?-1:a.z.localeCompare(b.z,'it'))};
+const zoneList=()=>[...new Set(S.clients.map(cliZone).filter(z=>z!==ZNONE))].sort((a,b)=>a.localeCompare(b,'it'));
+const zoneTile=(attr,z,n,pend)=>`<button class="ctile" type="button" ${attr}="${esc(z)}" aria-label="${esc(z)}, ${n}">${pend?'<i class="rd"></i>':''}<span class="n">${n}</span>${IC_ZONE}<b>${esc(z)}</b>${pend?`<span class="zs">${eur(pend)}</span>`:''}</button>`;
 const cliStat=c=>{const L=S.jobs.filter(j=>j.cid===c.id);return{L,tot:L.reduce((a,j)=>a+j.amount,0),pend:L.filter(j=>!j.paid).reduce((a,j)=>a+j.amount,0)}};
 const cliTile=c=>{const{L,pend}=cliStat(c);return `<button class="ctile ptile" type="button" data-cpop="${c.id}"><b>${esc(c.name)}</b>${c.phone?`<span class="pm">📞 ${esc(c.phone)}</span>`:''}${c.addr?`<span class="pm">📍 ${esc(c.addr)}</span>`:''}<span class="pf">${pend?`<span class="tag w">Da incassare ${eur(pend)}</span>`:`${L.length} ${L.length===1?'lavoro':'lavori'}`}</span></button>`};
 const cliBody=c=>{const{L,tot,pend}=cliStat(c);return `<div class="card"><div class="pdet">${c.phone?`<div class="mu"><a href="tel:${esc(c.phone)}">📞 ${esc(c.phone)}</a></div>`:''}${c.addr?`<div class="mu">📍 ${esc(c.addr)}</div>`:''}${c.notes?`<div class="mu">📝 ${esc(c.notes)}</div>`:''}${!c.phone&&!c.addr&&!c.notes?'<div class="mu">Nessun dettaglio salvato.</div>':''}</div><div class="pfig"><span class="mu">${L.length} ${L.length===1?'lavoro':'lavori'}</span><b class="amt">${eur(tot)}</b>${pend?`<span class="tag w">Da incassare ${eur(pend)}</span>`:''}</div></div><div class="pact"><button class="btn" data-co="${c.id}">📂 Scheda</button><button class="btn g" data-cv="${c.id}">Vedi lavori</button><button class="btn g" data-ce="${c.id}">Modifica</button><button class="btn r" data-cx="${c.id}">Elimina</button></div>`};
-function openCli(id){popOpen({get:()=>{const c=S.clients.find(c=>c.id===id);if(!c)return null;const n=cliStat(c).L.length;return{icon:IC_CLI,title:c.name,sub:n+(n===1?' lavoro':' lavori'),body:cliBody(c)}},act:clAct})}
+function openCli(id,back){popOpen({back,get:()=>{const c=S.clients.find(c=>c.id===id);if(!c)return null;const n=cliStat(c).L.length;return{icon:IC_CLI,title:c.name,sub:n+(n===1?' lavoro':' lavori'),body:cliBody(c)}},act:clAct})}
+function openCliZone(z){popOpen({get:()=>{const l=S.clients.filter(c=>cliZone(c)===z);if(!l.length)return null;const pe=l.reduce((a,c)=>a+cliStat(c).pend,0);return{icon:IC_ZONE,title:z,sub:l.length+(l.length===1?' cliente':' clienti')+(pe?' · da incassare '+eur(pe):''),body:'<div class="cgrid c2">'+[...l].sort((a,b)=>a.name.localeCompare(b.name,'it')).map(cliTile).join('')+'</div>'}},act:e=>{const b=e.target.closest('[data-cpop]');if(b)openCli(b.dataset.cpop,()=>openCliZone(z))}})}
 function rClienti(){
   const cs=[...S.clients].sort((a,b)=>a.name.localeCompare(b.name,'it'));
   const opt=(sel,first,extra)=>{const v=sel.value;sel.innerHTML=`<option value="">${first}</option>`+cs.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')+extra;if([...sel.options].some(o=>o.value===v))sel.value=v};
   $('#jcl').innerHTML=cs.map(c=>`<option value="${esc(c.name)}">`).join('');
   opt($('#jf'),'Tutti i clienti','');
-  $('#clist').innerHTML=cs.length?'<div class="cgrid c2">'+cs.map(cliTile).join('')+'</div>':'<p class="mu">Nessun cliente. Crea la prima scheda con “+ Aggiungi cliente” o a voce.</p>';
+  $('#czl').innerHTML=zoneList().map(z=>`<option value="${esc(z)}">`).join('');
+  $('#clist').innerHTML=cs.length?'<div class="cgrid">'+zoneGroups(cs,cliZone).map(g=>zoneTile('data-zone',g.z,g.l.length,g.l.reduce((a,c)=>a+cliStat(c).pend,0))).join('')+'</div>':'<p class="mu">Nessun cliente. Crea la prima scheda con “+ Aggiungi cliente” o a voce.</p>';
 }
 const autoPool=c=>{if(!c||S.pools.some(p=>p.cid===c.id))return;S.pools.push({id:uid(),name:'Piscina di '+c.name,cid:c.id,client:c.name,type:'',comp:0,shape:'rect',L:0,W:0,Dm:0,H:0,V:0,vol:0,notes:'',alert:'',att:[],auto:true})};
 let ced=null;
-const cReset=()=>{ced=null;['cn','cp','ca','cm'].forEach(i=>$('#'+i).value='');$('#cadd').textContent='Aggiungi cliente';$('#ccan').classList.add('hide')};
-$('#cadd').onclick=()=>{const n=$('#cn').value.trim();if(!n)return;const d={name:n,phone:$('#cp').value.trim(),addr:$('#ca').value.trim(),notes:$('#cm').value.trim()};
+const cReset=()=>{ced=null;['cn','cp','ca','cz','cm'].forEach(i=>$('#'+i).value='');$('#cadd').textContent='Aggiungi cliente';$('#ccan').classList.add('hide')};
+$('#cadd').onclick=()=>{const n=$('#cn').value.trim();if(!n)return;const ad=$('#ca').value.trim();let z=$('#cz').value.trim()||zoneFromAddr(ad);const ez=zoneList().find(x=>x.toLowerCase()===z.toLowerCase());if(ez)z=ez;const d={name:n,phone:$('#cp').value.trim(),addr:ad,zone:z,notes:$('#cm').value.trim()};
   if(ced)Object.assign(S.clients.find(c=>c.id===ced),d);else{const nc={id:uid(),...d};S.clients.push(nc);autoPool(nc)}save();cReset();render()};
 $('#ccan').onclick=cReset;
-function clEdit(id){const c=S.clients.find(c=>c.id===id);if(!c)return;ced=c.id;$('#cn').value=c.name;$('#cp').value=c.phone;$('#ca').value=c.addr;$('#cm').value=c.notes;$('#cadd').textContent='Salva modifiche';$('#ccan').classList.remove('hide')}
+function clEdit(id){const c=S.clients.find(c=>c.id===id);if(!c)return;ced=c.id;$('#cn').value=c.name;$('#cp').value=c.phone;$('#ca').value=c.addr;$('#cz').value=c.zone!==undefined?c.zone:zoneFromAddr(c.addr);$('#cm').value=c.notes;$('#cadd').textContent='Salva modifiche';$('#ccan').classList.remove('hide')}
 function clAct(e){const t=(e.target.closest('button')||e.target).dataset;
-  if(t.cpop)openCli(t.cpop);
+  if(t.zone!==undefined)openCliZone(t.zone);
+  else if(t.cpop)openCli(t.cpop);
   else if(t.co){popClose();openClient(t.co)}
   else if(t.cv){popClose();$('#jf').value=t.cv;goTab('lavori')}
   else if(t.ce){popInner();clEdit(t.ce)}
@@ -667,6 +679,7 @@ function svGroups(){const m={};S.services.forEach(s=>{const c=(s.cat||'').trim()
 const CATI={'Visite e abbonamenti':'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="m9 15 2 2 4-4"/>','Acqua e trattamenti chimici':'<path d="M9.5 3.5h5M10.5 3.5v5.2L5.2 17.6A2.2 2.2 0 0 0 7.1 21h9.8a2.2 2.2 0 0 0 1.9-3.4l-5.3-8.9V3.5"/><path d="M7.8 15h8.4"/>','Pulizia vasca e bordo':'<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>','Filtrazione e impianto':'<path d="M3.5 5h17l-6.5 8v5.5l-4 2V13z"/>','Apertura e chiusura stagionale':'<circle cx="12" cy="12" r="4"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>','Altri servizi':'<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>'},CATI_TAG='<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1 1 0 0 1 0 1.4l-7.3 7.3a1 1 0 0 1-1.4 0z"/><circle cx="8.2" cy="8.2" r="1.3"/>';
 const icoSvg=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
 const catIcon=c=>icoSvg(CATI[c]||CATI_TAG);
+const IC_ZONE=icoSvg('<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>');
 const IC_CLI=icoSvg('<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c0-3.9 3.1-6.2 7-6.2s7 2.3 7 6.2"/>'),IC_POOL=icoSvg('<path d="M9 3.5v10.5M15 3.5v10.5M9 7h6M9 11h6"/><path d="M3 17c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0"/><path d="M3 21c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0"/>');
 const svCard=s=>{const n=S.jobs.filter(j=>j.sid===s.id).length;return `<div class="card${s.flag==='r'?' rflag':''}"><div class="job"><div><b>${esc(s.name)}</b>${s.desc?`<div class="mu">${esc(s.desc)}</div>`:''}</div><div style="text-align:right"><div class="amt">${s.price?eur(s.price):'—'}</div><div class="mu">${n} volte</div></div></div><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn g" data-su="${s.id}">Usa</button><button class="btn g" data-se="${s.id}">Modifica</button>${s.flag==='r'?`<button class="btn g" data-sk="${s.id}">Conferma</button>`:''}<button class="btn r" data-sx="${s.id}">Elimina</button></div></div>`};
 /* ---- pop-up generico: categorie, clienti, piscine e moduli "Aggiungi" ---- */
@@ -674,19 +687,20 @@ let POP=null,popH=false;
 function popInner(){const m=$('#catpop');if(POP&&POP.node){POP.node.classList.add('hide');const h=POP.home;try{h.p.insertBefore(POP.node,h.n)}catch(e){try{h.p.appendChild(POP.node)}catch(e2){}}}if(m)m.remove();POP=null}
 function popBack(){if(popH){popH=false;try{history.back()}catch(e){}}}
 function popClose(){popInner();popBack()}
+function popBackTo(){const b=POP&&POP.back;if(!b){popUserClose();return}popInner();b()}
 function popUserClose(fromPop){const p=POP;if(p&&p.onClose){try{p.onClose()}catch(e){}}popInner();if(!fromPop)popBack()}
 function popRender(){
   if(!POP)return;
   const d=POP.node?{icon:POP.icon,title:POP.title,sub:POP.sub||''}:POP.get();
-  if(!d){popClose();return}
+  if(!d){if(POP.back)popBackTo();else popClose();return}
   let m=$('#catpop');
   if(!m){m=document.createElement('div');m.id='catpop';m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');
-    m.innerHTML='<div class="cps"><div class="cph"><span id="cpi"></span><div><b id="cpt"></b><span id="cpn"></span></div><button class="cpx" type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="cpb" id="cpb"></div></div>';
+    m.innerHTML='<div class="cps"><div class="cph"><button class="cpk" type="button" aria-label="Indietro"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><span id="cpi"></span><div><b id="cpt"></b><span id="cpn"></span></div><button class="cpx" type="button" aria-label="Chiudi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="cpb" id="cpb"></div></div>';
     document.body.appendChild(m);
-    m.onclick=e=>{if(e.target===m||e.target.closest('.cpx'))popUserClose();else if(POP&&POP.act)POP.act(e)};
+    m.onclick=e=>{if(e.target===m||e.target.closest('.cpx'))popUserClose();else if(e.target.closest('.cpk'))popBackTo();else if(POP&&POP.act)POP.act(e)};
     if(POP.setup)POP.setup(m);
     if(!POP.node)m.querySelector('.cpx').focus()}
-  m.classList.toggle('frm',!!POP.node);
+  m.classList.toggle('frm',!!POP.node);m.classList.toggle('bk',!!POP.back);
   $('#cpi').innerHTML=d.icon;$('#cpt').textContent=d.title;const sb=$('#cpn');sb.innerHTML=d.sub||'';sb.style.display=d.sub?'':'none';
   const b=$('#cpb');
   if(POP.node){if(POP.node.parentNode!==b){POP.node.classList.remove('hide');b.appendChild(POP.node)}}
@@ -698,7 +712,7 @@ function popOpen(cfg){
   popRender();
   if(!popH){try{history.pushState({pgpop:1},'');popH=true}catch(e){popH=false}}
 }
-addEventListener('popstate',()=>{popH=false;if(POP)popUserClose(true)});
+addEventListener('popstate',()=>{popH=false;if(POP){if(POP.back&&!POP.node)popBackTo();else popUserClose(true)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&POP)popUserClose()});
 function openCat(c){popOpen({get:()=>{const g=svGroups().find(x=>x[0]===c);return g&&{icon:catIcon(c),title:c,sub:g[1].length+(g[1].length===1?' servizio':' servizi'),body:g[1].map(svCard).join('')}},act:svAct})}
 function rServ(){
@@ -982,12 +996,13 @@ function rPool(){
   sel.value=[...sel.options].some(o=>o.value===v)?v:'';
   $('#pqv').classList.toggle('hide',!!sel.value);
   const V=curVol();$('#pqi').textContent=V?'Volume usato: '+V.toLocaleString('it-IT')+' m³ ('+Math.round(V*1000).toLocaleString('it-IT')+' litri)':(sel.value?'Questa piscina non ha ancora le dimensioni: completa la scheda nella sezione Piscine.':'');
-  $('#pilist').innerHTML=ps.length?'<div class="cgrid c2">'+ps.map(poolTile).join('')+'</div>':'<p class="mu">Nessuna piscina. Registra la prima con “+ Aggiungi piscina”: le dimensioni calcolano il volume e lo riusi nei dosaggi.</p>';
+  $('#pilist').innerHTML=ps.length?'<div class="cgrid">'+zoneGroups(ps,plZone).map(g=>zoneTile('data-pzone',g.z,g.l.length,0)).join('')+'</div>':'<p class="mu">Nessuna piscina. Registra la prima con “+ Aggiungi piscina”: le dimensioni calcolano il volume e lo riusi nei dosaggi.</p>';
   pcalcAll();
 }
 const plName=p=>(S.clients.find(c=>c.id===p.cid)||{}).name||p.client||'—';
 function plAct(e){const t=(e.target.closest('button')||e.target).dataset;
-  if(t.ppop)openPool(t.ppop);
+  if(t.pzone!==undefined)openPoolZone(t.pzone);
+  else if(t.ppop)openPool(t.ppop);
   else if(t.pd){popClose();$('#pq').value=t.pd;rPool();pTab('dosi');scrollTo({top:0,behavior:'smooth'})}
   else if(t.pe){popInner();const p=S.pools.find(p=>p.id===t.pe);ped=p.id;$('#pin').value=p.name;$('#pic').value=(S.clients.find(c=>c.id===p.cid)||{}).name||p.client||'';$('#pity').value=p.type||'';$('#pico').value=p.comp||'';$('#pis').value=p.shape;$('#piL').value=p.L||'';$('#piW').value=p.W||'';$('#piDm').value=p.Dm||'';$('#piH').value=p.H||'';$('#piV').value=p.V||'';$('#pino').value=p.notes||'';$('#pial').value=p.alert||'';avNew=null;avShow(null);alOld=[...(p.alertPh||[])];alNew=[];alDel=[];alShow();if(p.avatar)fget(p.avatar).then(a=>{if(a&&ped===p.id&&!avNew)avShow(a)});$('#piadd').textContent='Salva modifiche';$('#picn').classList.remove('hide');try{window.pgPoolGeo&&pgPoolGeo.load(p)}catch(e){}pFormUi();scrollTo({top:0,behavior:'smooth'})}
   else if(t.px){const dp=S.pools.find(p=>p.id===t.px);if(dp){if(dp.avatar)fdel(dp.avatar);(dp.att||[]).forEach(a=>{if(a.ph)fdel(a.ph)});(dp.alertPh||[]).forEach(i=>fdel(i))}S.pools=S.pools.filter(p=>p.id!==t.px);save();render()}}
@@ -1025,7 +1040,8 @@ const plClick=async e=>{
 };
 const poolTile=p=>{const cn=plName(p),al=p.alert||(p.alertPh||[]).length;
   return `<button class="ctile ptile pltile" type="button" data-ppop="${p.id}"><span class="pph">${p.avatar?`<img data-ph="${p.avatar}" alt="">`:'🏊'}${al?'<i class="pal">⚠️</i>':''}</span><span class="pbx"><b>${esc(p.name)}</b><span class="pm">👤 ${esc(cn)}</span><span class="pm">${p.vol?p.vol.toLocaleString('it-IT')+' m<sup>3</sup>':'Da completare'}${PTY[p.type]?' · '+PTY[p.type]:''}</span>${p.vol?`<span class="pm">${pDims(p)}</span>`:''}</span></button>`};
-function openPool(id){pOpen.add(id);popOpen({get:()=>{const p=S.pools.find(p=>p.id===id);if(!p)return null;return{icon:IC_POOL,title:p.name,sub:'👤 '+esc(plName(p))+(p.vol?' · '+p.vol.toLocaleString('it-IT')+' m<sup>3</sup>':''),body:poolCard(p,plName(p))}},act:plAct,setup:m=>{m.addEventListener('toggle',plToggle,true);m.addEventListener('change',plChange);m.addEventListener('click',plClick)}})}
+function openPool(id,back){pOpen.add(id);popOpen({back,get:()=>{const p=S.pools.find(p=>p.id===id);if(!p)return null;return{icon:IC_POOL,title:p.name,sub:'👤 '+esc(plName(p))+(p.vol?' · '+p.vol.toLocaleString('it-IT')+' m<sup>3</sup>':''),body:poolCard(p,plName(p))}},act:plAct,setup:m=>{m.addEventListener('toggle',plToggle,true);m.addEventListener('change',plChange);m.addEventListener('click',plClick)}})}
+function openPoolZone(z){popOpen({get:()=>{const l=S.pools.filter(p=>plZone(p)===z);if(!l.length)return null;return{icon:IC_ZONE,title:z,sub:l.length+(l.length===1?' piscina':' piscine'),body:'<div class="cgrid c2">'+[...l].sort((a,b)=>a.name.localeCompare(b.name,'it')).map(poolTile).join('')+'</div>'}},act:e=>{const b=e.target.closest('[data-ppop]');if(b)openPool(b.dataset.ppop,()=>openPoolZone(z))}})}
 $('#cscheda').addEventListener('click',e=>{if(e.target.dataset.ph!==undefined&&e.target.src){$('#lb img').src=e.target.src;$('#lb').classList.remove('hide')}});
 new MutationObserver(loadPh).observe($('#pilist'),{childList:true});
 new MutationObserver(loadPh).observe($('#cscheda'),{childList:true});
