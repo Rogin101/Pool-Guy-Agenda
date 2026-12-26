@@ -4207,16 +4207,17 @@ bind(sf,function(){return $('#sadd').textContent==='Salva modifiche'?'Modifica s
 const CALC=(function(){
 /* chiave, etichetta, valore proposto, unità, gruppo */
 const T=[
-['v30','Visita fino a 30 m³',40,'€','Visita ordinaria'],['v50','Visita fino a 50 m³',45,'€','Visita ordinaria'],['v75','Visita fino a 75 m³',55,'€','Visita ordinaria'],['v100','Visita fino a 100 m³',65,'€','Visita ordinaria'],['vx','Ogni 25 m³ in più',10,'€','Visita ordinaria'],
-['a30','Apertura fino a 30 m³',130,'€','Apertura stagionale'],['a50','Apertura fino a 50 m³',150,'€','Apertura stagionale'],['a75','Apertura fino a 75 m³',190,'€','Apertura stagionale'],['a100','Apertura fino a 100 m³',230,'€','Apertura stagionale'],['ax','Ogni 25 m³ in più',35,'€','Apertura stagionale'],
-['c30','Chiusura fino a 30 m³',120,'€','Chiusura stagionale'],['c50','Chiusura fino a 50 m³',140,'€','Chiusura stagionale'],['c75','Chiusura fino a 75 m³',175,'€','Chiusura stagionale'],['c100','Chiusura fino a 100 m³',210,'€','Chiusura stagionale'],['cx','Ogni 25 m³ in più',30,'€','Chiusura stagionale'],
+['v30','Visita fino a 30 m³',45,'€','Visita ordinaria'],['v50','Visita fino a 50 m³',50,'€','Visita ordinaria'],['v75','Visita fino a 75 m³',60,'€','Visita ordinaria'],['v100','Visita fino a 100 m³',70,'€','Visita ordinaria'],['vx','Ogni 25 m³ in più',10,'€','Visita ordinaria'],
+['a30','Apertura fino a 30 m³',250,'€','Apertura stagionale'],['a50','Apertura fino a 50 m³',250,'€','Apertura stagionale'],['a75','Apertura fino a 75 m³',250,'€','Apertura stagionale'],['a100','Apertura fino a 100 m³',250,'€','Apertura stagionale'],['ax','Ogni 25 m³ in più',35,'€','Apertura stagionale'],
+['c30','Chiusura fino a 30 m³',250,'€','Chiusura stagionale'],['c50','Chiusura fino a 50 m³',250,'€','Chiusura stagionale'],['c75','Chiusura fino a 75 m³',250,'€','Chiusura stagionale'],['c100','Chiusura fino a 100 m³',250,'€','Chiusura stagionale'],['cx','Ogni 25 m³ in più',30,'€','Chiusura stagionale'],
 ['r30','Recupero fino a 30 m³',90,'€','Recupero acqua verde'],['r50','Recupero fino a 50 m³',110,'€','Recupero acqua verde'],['r75','Recupero fino a 75 m³',150,'€','Recupero acqua verde'],['r100','Recupero fino a 100 m³',190,'€','Recupero acqua verde'],['rx','Ogni 25 m³ in più',35,'€','Recupero acqua verde'],
 ['i30','Visita invernale fino a 30 m³',50,'€','Invernaggio attivo'],['i50','Visita invernale fino a 50 m³',60,'€','Invernaggio attivo'],['i75','Visita invernale fino a 75 m³',70,'€','Invernaggio attivo'],['i100','Visita invernale fino a 100 m³',80,'€','Invernaggio attivo'],['ix','Ogni 25 m³ in più',10,'€','Invernaggio attivo'],
 ['tv','Casa vacanza',10,'%','Maggiorazioni'],['ts','B&B, masseria, struttura',20,'%','Maggiorazioni'],['tc','Condominio, residence',15,'%','Maggiorazioni'],['f14','Visita ogni due settimane',20,'%','Maggiorazioni'],['sf','Bordo a sfioro',10,'%','Maggiorazioni'],['al','Molti alberi o vento',10,'%','Maggiorazioni'],['ac','Accesso difficile',5,'%','Maggiorazioni'],['ur','Urgenza entro 24 ore',30,'%','Maggiorazioni'],
 ['kmi','Km compresi (sola andata)',15,'km','Trasferta e prodotti'],['km','Ogni km oltre, per uscita',0.8,'€','Trasferta e prodotti'],['pr','Prodotti compresi, al mese per m³',0.9,'€','Trasferta e prodotti'],['rg','Registro controlli, al mese',25,'€','Trasferta e prodotti'],
-['mt','Minuti per una visita da 50 m³',45,'min','Controllo guadagno'],['ck','Costo auto al km',0.25,'€','Controllo guadagno'],['ho','Guadagno minimo lordo all’ora',35,'€','Controllo guadagno']];
+['se','Cliente attuale, sulla visita',10,'%','Sconti clienti'],['so','Cliente storico, sulla visita',20,'%','Sconti clienti'],
+['mt','Minuti per una visita da 50 m³',45,'min','Controllo guadagno'],['pa','Costo prodotti di apertura o chiusura, per m³',0.8,'€','Controllo guadagno'],['ck','Costo auto al km',0.25,'€','Controllo guadagno'],['ho','Guadagno minimo lordo all’ora',35,'€','Controllo guadagno']];
 const DEF=Object.fromEntries(T.map(t=>[t[0],t[2]]));
-const TIPI={p:'Privato',v:'Casa vacanza',s:'B&B, masseria, struttura',c:'Condominio, residence'};
+const TIPI={p:'Privato',e:'Cliente attuale (privato)',o:'Cliente storico (privato)',v:'Casa vacanza',s:'B&B, masseria, struttura',c:'Condominio, residence'};
 const FREQ={3.5:'Due volte a settimana',7:'Ogni settimana',14:'Ogni due settimane'};
 const tar=o=>Object.assign({},DEF,o||{});
 const num=v=>{if(typeof v==='number')return v;v=String(v==null?'':v).replace(/[€\s]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');return parseFloat(v)||0};
@@ -4225,15 +4226,15 @@ const band=(t,k,v)=>v<=30?t[k+'30']:v<=50?t[k+'50']:v<=75?t[k+'75']:v<=100?t[k+'
 const visite=(mesi,f)=>Math.max(1,Math.round(mesi*52/12*7/f));
 /* o: vol,tipo,freq,mesi,km,vis,ape,chi,ver,inv(mesi),sf,al,ac,ur,prod,reg,sc */
 function calc(o,tr){
-  const t=tar(tr),v=num(o.vol),L=[],tp=({v:t.tv,s:t.ts,c:t.tc})[o.tipo]||0;
+  const t=tar(tr),v=num(o.vol),L=[],tp=({v:t.tv,s:t.ts,c:t.tc})[o.tipo]||0,cs=({e:t.se,o:t.so})[o.tipo]||0;
   if(!(v>0))return{err:'Inserisci il volume o le misure della vasca.'};
   const f=num(o.freq)||7,mesi=num(o.mesi)||0,km=num(o.km);
   const m=1+(tp+(o.sf?t.sf:0)+(o.al?t.al:0)+(o.ac?t.ac:0))/100,ex=Math.max(0,km-t.kmi)*t.km;
   let us=0,min=0;const sz=v<=50?1:1+Math.min(1.5,(v-50)/100),add=(d,q,p,mi)=>{L.push({d,q,p:r2(p)});if(mi){us+=q;min+=q*(mi*sz+km*2.4)}};
-  const pr=(k,mm=m)=>r5(band(t,k,v)*mm+ex);
-  if(o.vis&&mesi>0){const n=visite(mesi,f);add('Visita ordinaria, '+FREQ[f].toLowerCase()+' per '+mesi+(mesi===1?' mese':' mesi'),n,pr('v',m+(f===14?t.f14/100:0)),t.mt)}
-  if(o.ape)add('Apertura stagionale',1,pr('a'),180);
-  if(o.chi)add('Chiusura stagionale',1,pr('c'),150);
+  const ma=m-tp/100,pr=(k,mm=m)=>r5(band(t,k,v)*mm+ex);
+  if(o.vis&&mesi>0){const n=visite(mesi,f);add('Visita ordinaria, '+FREQ[f].toLowerCase()+' per '+mesi+(mesi===1?' mese':' mesi'),n,pr('v',m+(f===14?t.f14/100:0)-cs/100),t.mt)}
+  if(o.ape)add('Apertura stagionale, prodotti compresi',1,pr('a',ma),180);
+  if(o.chi)add('Chiusura stagionale, prodotti compresi',1,pr('c',ma),150);
   if(o.ver)add('Recupero acqua verde',1,pr('r',m+(o.ur?t.ur/100:0)),180);
   const im=num(o.inv);if(im>0)add('Invernaggio attivo, una visita al mese',im,pr('i'),t.mt);
   if(!L.length)return{err:'Scegli almeno un servizio.'};
@@ -4241,12 +4242,12 @@ function calc(o,tr){
   if(o.reg&&o.vis&&mesi>0)add('Registro controlli, quota mensile',mesi,t.rg,0);
   const sub=L.reduce((a,l)=>a+l.q*l.p,0),sc=Math.min(100,Math.max(0,num(o.sc))),dis=r2(sub*sc/100);
   if(dis)L.push({d:'Sconto '+String(sc).replace('.',',')+'%',q:1,p:-dis});
-  const tot=r2(sub-dis),ore=min/60,prod=L.filter(l=>l.d.startsWith('Prodotti')).reduce((a,l)=>a+l.q*l.p,0)*(1-sc/100);
+  const tot=r2(sub-dis),ore=min/60,prod=L.filter(l=>l.d.startsWith('Prodotti')).reduce((a,l)=>a+l.q*l.p,0)*(1-sc/100)+((o.ape?1:0)+(o.chi?1:0))*v*t.pa;
   const ora=ore?(tot-prod-us*km*2*t.ck)/ore:0;
   return{lines:L,tot,mese:o.vis&&mesi>0?r2(tot/mesi):0,uscite:us,ore,ora,ok:ora>=t.ho,min:t.ho};
 }
 const vol=(s,a,b,h1,h2)=>{a=num(a);b=num(b);const h=num(h2)?(num(h1)+num(h2))/2:num(h1);return r2(({rect:a*b,oval:a*b*.785,round:Math.PI*a*a/4})[s]*h)};
-const note=o=>[o.prod?'Prodotti per l’acqua compresi, per uso normale.':'Prodotti per l’acqua a consumo, non compresi.','Esclusi impianti elettrici e idraulici, ricambi e analisi di laboratorio.','Offerta valida 30 giorni.'].join('\n');
+const note=o=>[o.prod?'Prodotti per l’acqua compresi, per uso normale.':o.vis||o.ver||num(o.inv)>0?'Prodotti per l’acqua a consumo'+(o.ape||o.chi?', compresi solo in apertura e chiusura.':', non compresi.'):'Prodotti compresi.','Esclusi impianti elettrici e idraulici, ricambi e analisi di laboratorio.','Offerta valida 30 giorni.'].join('\n');
 return{T,DEF,TIPI,FREQ,tar,num,calc,vol,note};
 })();
 </script>
