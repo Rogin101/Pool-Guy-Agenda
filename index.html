@@ -150,7 +150,7 @@ details p{margin:6px 0;font-size:14px}.hide{display:none}.wds{display:flex;flex-
 </style></head><body>
 <main>
 <h1 style="letter-spacing:.16em;font-weight:800;font-size:23px">THE POOL GUY</h1>
-<nav id="nav"><button data-t="lavori" class="on">Lavori</button><button data-t="clienti">Clienti</button><button data-t="piscine">Piscine</button><button data-t="servizi">Servizi</button><button data-t="spese">Spese</button><button data-t="calendario">Calendario</button><button data-t="itinerario">Itinerario</button><button data-t="bilancio">Bilancio</button><button data-t="backup">Backup</button></nav>
+<nav id="nav"><button data-t="lavori" class="on">Lavori</button><button data-t="clienti">Clienti</button><button data-t="piscine">Piscine</button><button data-t="servizi">Servizi</button><button data-t="preventivo">Preventivo</button><button data-t="spese">Spese</button><button data-t="calendario">Calendario</button><button data-t="itinerario">Itinerario</button><button data-t="bilancio">Bilancio</button><button data-t="backup">Backup</button></nav>
 
 <section id="lavori">
 <button type="button" class="btn" id="jnew" style="width:100%;margin-bottom:10px">+ Aggiungi lavoro</button>
@@ -173,6 +173,8 @@ details p{margin:6px 0;font-size:14px}.hide{display:none}.wds{display:flex;flex-
 <div id="clist"></div></section>
 
 <section id="cscheda" class="hide"></section>
+
+<section id="preventivo" class="hide"><div id="cqr"></div></section>
 
 <section id="servizi" class="hide">
 <div class="card"><div class="row"><input id="sn" placeholder="Nome servizio (es. Tinteggiatura)"><input id="sp" type="number" step="0.01" placeholder="Prezzo standard €"></div>
@@ -2159,9 +2161,9 @@ show();init();
 /* theme.js */
 /* Tema piscina: colori che cambiano per sezione, onde animate, bollicine, splash */
 (function(){
-const HUE={lavori:192,clienti:212,piscine:200,servizi:168,spese:156,calendario:224,itinerario:182,bilancio:230,backup:214,impostazioni:214,temi:214,audio:214,notifiche:214,sicurezza:214};
-const SUB={lavori:'Lavori',clienti:'Clienti',piscine:'Piscine',servizi:'Servizi',spese:'Spese',calendario:'Calendario',itinerario:'Itinerario',bilancio:'Bilancio',backup:'Backup',impostazioni:'Impostazioni',temi:'Temi',audio:'Audio',notifiche:'Notifiche',sicurezza:'Sicurezza'};
-const ICO={lavori:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',clienti:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c0-3.9 3.1-6.2 7-6.2s7 2.3 7 6.2"/>',piscine:'<path d="M9 3.5v10.5M15 3.5v10.5M9 7h6M9 11h6"/><path d="M3 17c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0"/><path d="M3 21c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0"/>',servizi:'<path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z"/><path d="M9.3 14.2a2.8 2.8 0 0 0 2.7 2.6"/>',spese:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',calendario:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',itinerario:'<path d="M12 2.5a5 5 0 0 1 5 5c0 3.6-5 9-5 9s-5-5.4-5-9a5 5 0 0 1 5-5z"/><circle cx="12" cy="7.5" r="1.8"/><path d="M5 21h.01M9.5 21h.01M14.5 21h.01M19 21h.01" stroke-width="2.6"/>',bilancio:'<path d="M4 20.5h16"/><path d="M7 20.5v-4M12 20.5v-7M17 20.5v-5"/><path d="M3.5 8c2-2 3.5-2 5 0s3 2 5 0 3-2 5.5-.5"/>',backup:'<path d="M12 4v10"/><path d="M7.5 10 12 14.5 16.5 10"/><path d="M5 19h14"/>',impostazioni:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',audio:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',temi:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/>',notifiche:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',sicurezza:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'};
+const HUE={lavori:192,clienti:212,piscine:200,servizi:168,preventivo:176,spese:156,calendario:224,itinerario:182,bilancio:230,backup:214,impostazioni:214,temi:214,audio:214,notifiche:214,sicurezza:214};
+const SUB={lavori:'Lavori',clienti:'Clienti',piscine:'Piscine',servizi:'Servizi',preventivo:'Preventivo',spese:'Spese',calendario:'Calendario',itinerario:'Itinerario',bilancio:'Bilancio',backup:'Backup',impostazioni:'Impostazioni',temi:'Temi',audio:'Audio',notifiche:'Notifiche',sicurezza:'Sicurezza'};
+const ICO={lavori:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',clienti:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c0-3.9 3.1-6.2 7-6.2s7 2.3 7 6.2"/>',piscine:'<path d="M9 3.5v10.5M15 3.5v10.5M9 7h6M9 11h6"/><path d="M3 17c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0"/><path d="M3 21c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0"/>',servizi:'<path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z"/><path d="M9.3 14.2a2.8 2.8 0 0 0 2.7 2.6"/>',preventivo:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',spese:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',calendario:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',itinerario:'<path d="M12 2.5a5 5 0 0 1 5 5c0 3.6-5 9-5 9s-5-5.4-5-9a5 5 0 0 1 5-5z"/><circle cx="12" cy="7.5" r="1.8"/><path d="M5 21h.01M9.5 21h.01M14.5 21h.01M19 21h.01" stroke-width="2.6"/>',bilancio:'<path d="M4 20.5h16"/><path d="M7 20.5v-4M12 20.5v-7M17 20.5v-5"/><path d="M3.5 8c2-2 3.5-2 5 0s3 2 5 0 3-2 5.5-.5"/>',backup:'<path d="M12 4v10"/><path d="M7.5 10 12 14.5 16.5 10"/><path d="M5 19h14"/>',impostazioni:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',audio:'<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',temi:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/>',notifiche:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',sicurezza:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'};
 const svg=(w,h,inner)=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">'+inner+'</svg>');
 const PAT={
   tiles:[svg(64,64,'<rect x="1" y="1" width="62" height="62" rx="3"/>'),64],
@@ -2169,7 +2171,7 @@ const PAT={
   caustic:[svg(160,160,'<path d="M0 40C40 20 120 60 160 40"/><path d="M0 100C40 120 120 80 160 100"/><path d="M0 150C40 135 120 165 160 150" opacity=".6"/>'),160],
   dots:[svg(120,120,'<circle cx="20" cy="30" r="6"/><circle cx="70" cy="18" r="3"/><circle cx="95" cy="70" r="8"/><circle cx="40" cy="90" r="4"/><circle cx="110" cy="108" r="3"/>'),120]
 };
-const SECPAT={lavori:'tiles',clienti:'ripples',piscine:'caustic',servizi:'dots',spese:'tiles',calendario:'tiles',itinerario:'ripples',bilancio:'caustic',backup:'ripples',impostazioni:'ripples',temi:'dots',audio:'ripples',notifiche:'dots',sicurezza:'ripples'};
+const SECPAT={lavori:'tiles',clienti:'ripples',piscine:'caustic',servizi:'dots',preventivo:'ripples',spese:'tiles',calendario:'tiles',itinerario:'ripples',bilancio:'caustic',backup:'ripples',impostazioni:'ripples',temi:'dots',audio:'ripples',notifiche:'dots',sicurezza:'ripples'};
 const wave=(p)=>'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 60" preserveAspectRatio="none"><path d="'+p+'" fill="#000"/></svg>')+'")';
 const W1=wave('M0 22Q150 0 300 22T600 22V60H0Z'),W2=wave('M0 28Q150 50 300 28T600 28V60H0Z');
 
@@ -2262,7 +2264,7 @@ document.addEventListener('pointerdown',e=>{
 /* layout.js */
 /* Barra sezioni in basso + assistente vocale riducibile */
 (function(){
-const E={lavori:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',clienti:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c0-3.9 3.1-6.2 7-6.2s7 2.3 7 6.2"/>',piscine:'<path d="M9 3.5v10.5M15 3.5v10.5M9 7h6M9 11h6"/><path d="M3 17c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0"/><path d="M3 21c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0"/>',servizi:'<path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z"/><path d="M9.3 14.2a2.8 2.8 0 0 0 2.7 2.6"/>',spese:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',calendario:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',itinerario:'<path d="M12 2.5a5 5 0 0 1 5 5c0 3.6-5 9-5 9s-5-5.4-5-9a5 5 0 0 1 5-5z"/><circle cx="12" cy="7.5" r="1.8"/><path d="M5 21h.01M9.5 21h.01M14.5 21h.01M19 21h.01" stroke-width="2.6"/>',bilancio:'<path d="M4 20.5h16"/><path d="M7 20.5v-4M12 20.5v-7M17 20.5v-5"/><path d="M3.5 8c2-2 3.5-2 5 0s3 2 5 0 3-2 5.5-.5"/>',backup:'<path d="M12 4v10"/><path d="M7.5 10 12 14.5 16.5 10"/><path d="M5 19h14"/>'};
+const E={lavori:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',clienti:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c0-3.9 3.1-6.2 7-6.2s7 2.3 7 6.2"/>',piscine:'<path d="M9 3.5v10.5M15 3.5v10.5M9 7h6M9 11h6"/><path d="M3 17c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0"/><path d="M3 21c1.5-1.5 3-1.5 4.5 0s3 1.5 4.5 0 3-1.5 4.5 0 3 1.5 4.5 0"/>',servizi:'<path d="M12 3s6 6.2 6 10.5a6 6 0 0 1-12 0C6 9.2 12 3 12 3z"/><path d="M9.3 14.2a2.8 2.8 0 0 0 2.7 2.6"/>',preventivo:'<rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/>',spese:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',calendario:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',itinerario:'<path d="M12 2.5a5 5 0 0 1 5 5c0 3.6-5 9-5 9s-5-5.4-5-9a5 5 0 0 1 5-5z"/><circle cx="12" cy="7.5" r="1.8"/><path d="M5 21h.01M9.5 21h.01M14.5 21h.01M19 21h.01" stroke-width="2.6"/>',bilancio:'<path d="M4 20.5h16"/><path d="M7 20.5v-4M12 20.5v-7M17 20.5v-5"/><path d="M3.5 8c2-2 3.5-2 5 0s3 2 5 0 3-2 5.5-.5"/>',backup:'<path d="M12 4v10"/><path d="M7.5 10 12 14.5 16.5 10"/><path d="M5 19h14"/>'};
 const st=document.createElement('style');
 st.textContent=`
 #nav{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:22;display:flex;gap:2px;overflow:hidden;margin:0;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--bd);box-shadow:0 -4px 16px hsl(var(--hue) 70% 30% / .12)}
@@ -4199,4 +4201,128 @@ bind(sf,function(){return $('#sadd').textContent==='Salva modifiche'?'Modifica s
 })();
 
 </script>
-<script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script></body></html>
+<script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script><script>
+/* calcolo-core.js */
+/* Calcolo preventivo: tariffe e formula, identiche in app e gestionale PC */
+const CALC=(function(){
+/* chiave, etichetta, valore proposto, unità, gruppo */
+const T=[
+['v30','Visita fino a 30 m³',40,'€','Visita ordinaria'],['v50','Visita fino a 50 m³',45,'€','Visita ordinaria'],['v75','Visita fino a 75 m³',55,'€','Visita ordinaria'],['v100','Visita fino a 100 m³',65,'€','Visita ordinaria'],['vx','Ogni 25 m³ in più',10,'€','Visita ordinaria'],
+['a30','Apertura fino a 30 m³',130,'€','Apertura stagionale'],['a50','Apertura fino a 50 m³',150,'€','Apertura stagionale'],['a75','Apertura fino a 75 m³',190,'€','Apertura stagionale'],['a100','Apertura fino a 100 m³',230,'€','Apertura stagionale'],['ax','Ogni 25 m³ in più',35,'€','Apertura stagionale'],
+['c30','Chiusura fino a 30 m³',120,'€','Chiusura stagionale'],['c50','Chiusura fino a 50 m³',140,'€','Chiusura stagionale'],['c75','Chiusura fino a 75 m³',175,'€','Chiusura stagionale'],['c100','Chiusura fino a 100 m³',210,'€','Chiusura stagionale'],['cx','Ogni 25 m³ in più',30,'€','Chiusura stagionale'],
+['r30','Recupero fino a 30 m³',90,'€','Recupero acqua verde'],['r50','Recupero fino a 50 m³',110,'€','Recupero acqua verde'],['r75','Recupero fino a 75 m³',150,'€','Recupero acqua verde'],['r100','Recupero fino a 100 m³',190,'€','Recupero acqua verde'],['rx','Ogni 25 m³ in più',35,'€','Recupero acqua verde'],
+['i30','Visita invernale fino a 30 m³',50,'€','Invernaggio attivo'],['i50','Visita invernale fino a 50 m³',60,'€','Invernaggio attivo'],['i75','Visita invernale fino a 75 m³',70,'€','Invernaggio attivo'],['i100','Visita invernale fino a 100 m³',80,'€','Invernaggio attivo'],['ix','Ogni 25 m³ in più',10,'€','Invernaggio attivo'],
+['tv','Casa vacanza',10,'%','Maggiorazioni'],['ts','B&B, masseria, struttura',20,'%','Maggiorazioni'],['tc','Condominio, residence',15,'%','Maggiorazioni'],['f14','Visita ogni due settimane',20,'%','Maggiorazioni'],['sf','Bordo a sfioro',10,'%','Maggiorazioni'],['al','Molti alberi o vento',10,'%','Maggiorazioni'],['ac','Accesso difficile',5,'%','Maggiorazioni'],['ur','Urgenza entro 24 ore',30,'%','Maggiorazioni'],
+['kmi','Km compresi (sola andata)',15,'km','Trasferta e prodotti'],['km','Ogni km oltre, per uscita',0.8,'€','Trasferta e prodotti'],['pr','Prodotti compresi, al mese per m³',0.9,'€','Trasferta e prodotti'],['rg','Registro controlli, al mese',25,'€','Trasferta e prodotti'],
+['mt','Minuti per una visita da 50 m³',45,'min','Controllo guadagno'],['ck','Costo auto al km',0.25,'€','Controllo guadagno'],['ho','Guadagno minimo lordo all’ora',35,'€','Controllo guadagno']];
+const DEF=Object.fromEntries(T.map(t=>[t[0],t[2]]));
+const TIPI={p:'Privato',v:'Casa vacanza',s:'B&B, masseria, struttura',c:'Condominio, residence'};
+const FREQ={3.5:'Due volte a settimana',7:'Ogni settimana',14:'Ogni due settimane'};
+const tar=o=>Object.assign({},DEF,o||{});
+const num=v=>{if(typeof v==='number')return v;v=String(v==null?'':v).replace(/[€\s]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');return parseFloat(v)||0};
+const r5=n=>Math.round(n/5)*5,r2=n=>Math.round(n*100)/100;
+const band=(t,k,v)=>v<=30?t[k+'30']:v<=50?t[k+'50']:v<=75?t[k+'75']:v<=100?t[k+'100']:t[k+'100']+Math.ceil((v-100)/25)*t[k+'x'];
+const visite=(mesi,f)=>Math.max(1,Math.round(mesi*52/12*7/f));
+/* o: vol,tipo,freq,mesi,km,vis,ape,chi,ver,inv(mesi),sf,al,ac,ur,prod,reg,sc */
+function calc(o,tr){
+  const t=tar(tr),v=num(o.vol),L=[],tp=({v:t.tv,s:t.ts,c:t.tc})[o.tipo]||0;
+  if(!(v>0))return{err:'Inserisci il volume o le misure della vasca.'};
+  const f=num(o.freq)||7,mesi=num(o.mesi)||0,km=num(o.km);
+  const m=1+(tp+(o.sf?t.sf:0)+(o.al?t.al:0)+(o.ac?t.ac:0))/100,ex=Math.max(0,km-t.kmi)*t.km;
+  let us=0,min=0;const sz=v<=50?1:1+Math.min(1.5,(v-50)/100),add=(d,q,p,mi)=>{L.push({d,q,p:r2(p)});if(mi){us+=q;min+=q*(mi*sz+km*2.4)}};
+  const pr=(k,mm=m)=>r5(band(t,k,v)*mm+ex);
+  if(o.vis&&mesi>0){const n=visite(mesi,f);add('Visita ordinaria, '+FREQ[f].toLowerCase()+' per '+mesi+(mesi===1?' mese':' mesi'),n,pr('v',m+(f===14?t.f14/100:0)),t.mt)}
+  if(o.ape)add('Apertura stagionale',1,pr('a'),180);
+  if(o.chi)add('Chiusura stagionale',1,pr('c'),150);
+  if(o.ver)add('Recupero acqua verde',1,pr('r',m+(o.ur?t.ur/100:0)),180);
+  const im=num(o.inv);if(im>0)add('Invernaggio attivo, una visita al mese',im,pr('i'),t.mt);
+  if(!L.length)return{err:'Scegli almeno un servizio.'};
+  if(o.prod&&o.vis&&mesi>0)add('Prodotti per l’acqua, quota mensile',mesi,r5(v*t.pr),0);
+  if(o.reg&&o.vis&&mesi>0)add('Registro controlli, quota mensile',mesi,t.rg,0);
+  const sub=L.reduce((a,l)=>a+l.q*l.p,0),sc=Math.min(100,Math.max(0,num(o.sc))),dis=r2(sub*sc/100);
+  if(dis)L.push({d:'Sconto '+String(sc).replace('.',',')+'%',q:1,p:-dis});
+  const tot=r2(sub-dis),ore=min/60,prod=L.filter(l=>l.d.startsWith('Prodotti')).reduce((a,l)=>a+l.q*l.p,0)*(1-sc/100);
+  const ora=ore?(tot-prod-us*km*2*t.ck)/ore:0;
+  return{lines:L,tot,mese:o.vis&&mesi>0?r2(tot/mesi):0,uscite:us,ore,ora,ok:ora>=t.ho,min:t.ho};
+}
+const vol=(s,a,b,h1,h2)=>{a=num(a);b=num(b);const h=num(h2)?(num(h1)+num(h2))/2:num(h1);return r2(({rect:a*b,oval:a*b*.785,round:Math.PI*a*a/4})[s]*h)};
+const note=o=>[o.prod?'Prodotti per l’acqua compresi, per uso normale.':'Prodotti per l’acqua a consumo, non compresi.','Esclusi impianti elettrici e idraulici, ricambi e analisi di laboratorio.','Offerta valida 30 giorni.'].join('\n');
+return{T,DEF,TIPI,FREQ,tar,num,calc,vol,note};
+})();
+</script>
+<script>
+/* calcolo-ui.js */
+/* Schermata del calcolo preventivo. H = collegamento con la pagina che la ospita */
+const CQ=(function(){
+let H=null,R=null,O=null,open=false;
+const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),it=n=>typeof n==='number'?String(n).replace('.',','):(n==null?'':n);
+const eur=n=>(+n||0).toLocaleString('it-IT',{style:'currency',currency:'EUR',useGrouping:'always'});
+const gl=t=>t.replace(/[³×]/g,m=>'<i class="gl">'+m+'</i>');
+const G=()=>{const S=H.S(),g=S.gest=S.gest||{};g.quotes=g.quotes||[];return g};
+const nuovo=()=>({name:'',cid:'',pid:'',tipo:'p',shape:'rect',vol:'',a:'',b:'',h1:'',h2:'',freq:7,mesi:5,km:'',vis:1,ape:1,chi:1,sc:'',inv:''});
+const css=`.cq label{display:block;font-size:13px;color:var(--mu,var(--m))}.cq .cg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cq .w{grid-column:1/-1}.cq h3{margin:0 0 10px;font-size:16px}
+.cq label.ck{display:flex;gap:9px;align-items:center;color:inherit;font-size:14.5px;min-height:36px}.cq .ck input{width:21px;height:21px;flex:0 0 21px;margin:0}
+.cq input,.cq select{margin-top:3px;min-width:0}.cq .ln{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--bd,var(--b))}.cq .ln span:last-child{white-space:nowrap;text-align:right}
+.cq .to{display:flex;justify-content:space-between;align-items:baseline;font-size:21px;font-weight:700;padding:12px 0 2px}.cq small{color:var(--mu,var(--m));font-size:13px;display:block}
+.cq .gu{border-radius:10px;padding:10px 12px;margin:12px 0;font-size:14px;background:var(--ac2,var(--tl))}.cq .gu.no{background:#fbeae8;color:#8c211b}.cq .ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.cq summary{cursor:pointer;font-weight:600;min-height:32px}.cq .tr{display:grid;grid-template-columns:1fr 104px;gap:10px;align-items:center;padding:4px 0;font-size:14px;color:inherit}.cq .tr input{text-align:right;margin:0}.cq h4{margin:16px 0 4px;font-size:14px;color:var(--ac,var(--t))}.cq .gl{font-family:system-ui,sans-serif!important;font-style:normal}.cq .er{color:#b3322b}
+.cq .qq{padding:11px 0;border-bottom:1px solid var(--bd,var(--b))}.cq .qq .r1{display:flex;justify-content:space-between;gap:10px;font-weight:600}.cq .qq select{width:auto;flex:1 1 130px;margin:0}
+@media(min-width:1000px){.cq.pc{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}.cq.pc .f2{grid-column:1/-1}.cq.pc .tg{columns:2;column-gap:36px}.cq.pc .tg>div{break-inside:avoid}}`;
+const I=(k,l,x='',c='')=>`<label class="${c}">${gl(l)}<input data-q="${k}" value="${E(it(O[k]))}" ${x}></label>`,D='inputmode="decimal" autocomplete="off"',C=(k,l)=>`<label class="ck"><input type="checkbox" data-q="${k}" ${O[k]?'checked':''}>${l}</label>`,X=(k,l,o,c='')=>`<label class="${c}">${l}<select data-q="${k}">${o}</select></label>`,op=(a,v,e)=>(e?`<option value="">${e}</option>`:'')+a.map(x=>`<option value="${E(x[0])}" ${String(x[0])===String(v)?'selected':''}>${E(x[1])}</option>`).join('');
+const B=(a,l,g,i)=>`<button type="button" class="${g?H.sec:H.btn}" data-c="${a}"${i?` data-id="${E(i)}"`:''}>${l}</button>`;
+function pools(){return H.S().pools.filter(p=>!O.cid||p.cid===O.cid)}
+function form(){return `<div class="${H.card}"><h3>Cliente e vasca</h3><div class="cg">${X('cid','Cliente in archivio',op([...H.S().clients].sort((a,b)=>a.name.localeCompare(b.name,'it')).map(c=>[c.id,c.name]),O.cid,'Nuovo contatto'))}${X('pid','Piscina',op(pools().map(p=>[p.id,p.name]),O.pid,'Inserisco le misure'))}${O.cid?'':I('name','Nome del cliente','autocomplete="off"','w')}${X('tipo','Tipo di cliente',op(Object.entries(CALC.TIPI),O.tipo))}${I('km','Distanza in km, sola andata',D)}
+${I('vol','Volume m³',D)}${X('shape','Oppure dalle misure',op([['rect','Rettangolare'],['round','Rotonda'],['oval','Ovale']],O.shape))}${I('a',O.shape==='round'?'Diametro m':'Lunghezza m',D)}${O.shape==='round'?'':I('b','Larghezza m',D)}${I('h1','Profondità minima m',D)}${I('h2','Profondità massima m',D)}</div></div>
+<div class="${H.card}"><h3>Servizi</h3><div class="cg">${C('vis','Visite ordinarie')}${C('ape','Apertura')}${C('chi','Chiusura')}${C('ver','Recupero acqua verde')}${O.vis?X('freq','Frequenza',op(Object.entries(CALC.FREQ).sort((a,b)=>a[0]-b[0]),O.freq))+I('mesi','Mesi di stagione',D):''}${I('inv','Mesi di invernaggio attivo',D+' placeholder="0"')}${I('sc','Sconto %',D+' placeholder="0"')}</div><h3 style="margin-top:16px">Condizioni</h3><div class="cg">${C('sf','Bordo a sfioro')}${C('al','Molti alberi o vento')}${C('ac','Accesso difficile')}${C('ur','Urgenza (acqua verde)')}${O.vis?C('prod','Prodotti compresi')+C('reg','Registro controlli'):''}</div></div>`}
+function ris(){const r=CALC.calc(O,G().tar);if(r.err)return`<div class="${H.card}"><h3>Preventivo</h3><p class="mu">${r.err}</p></div>`;
+ return`<div class="${H.card}"><h3>Preventivo</h3>${r.lines.map(l=>`<div class="ln"><span>${E(l.d)}${l.q>1?`<small>${l.q} ${gl('×')} ${eur(l.p)}</small>`:''}</span><span>${eur(l.q*l.p)}</span></div>`).join('')}<div class="to"><span>Totale</span><span>${eur(r.tot)}</span></div>${r.mese?`<small>Pari a ${eur(r.mese)} al mese per ${E(it(O.mesi))} mesi</small>`:''}
+<div class="gu ${r.ok?'':'no'}"><b>Solo per te:</b> circa ${Math.round(r.ora)} € lordi l’ora, ${Math.round(r.ore)} ore in tutto, viaggio compreso.${r.ok?'':` È sotto il minimo di ${it(r.min)} €: alza il prezzo o riduci lo sconto.`}</div><p class="er" role="alert" data-er></p><div class="ac">${B('save','Salva preventivo')}${B('wa','Invia su WhatsApp',1)}${B('new','Azzera',1)}</div></div>`}
+function lista(){const q=[...G().quotes].reverse().slice(0,H.max||8);return q.length?`<div class="${H.card} f2"><h3>Preventivi salvati</h3>${q.map(x=>`<div class="qq"><div class="r1"><span>${E(x.name)}</span><span>${eur(x.lines.reduce((a,l)=>a+l.q*l.p,0))}</span></div><small>N. ${E(x.num)} del ${E(x.date.split('-').reverse().join('/'))}</small><div class="ac"><select data-st="${E(x.id)}" aria-label="Stato">${op(['Da inviare','Inviato','Accettato','Rifiutato'].map(s=>[s,s]),x.st)}</select>${B('waq','WhatsApp',1,x.id)}${B('pr','Stampa',1,x.id)}${x.calc?B('re','Riapri',1,x.id):''}</div></div>`).join('')}</div>`:''}
+function tariffe(){const g=G(),t=CALC.tar(g.tar),gr=[...new Set(CALC.T.map(x=>x[4]))];return`<div class="${H.card} f2"><details ${open?'open':''} data-tar><summary>Tariffe ${g.tarok?'(confermate)':'(proposte, da rivedere)'}</summary><small>Valgono sia sul telefono sia sul PC. Cambiane una e il preventivo si ricalcola.</small><div class="tg">${gr.map(n=>`<div><h4>${n}</h4>${CALC.T.filter(x=>x[4]===n).map(x=>`<label class="tr"><span>${gl(x[1])} <small style="display:inline">${x[3]}</small></span><input data-t="${x[0]}" ${D} value="${E(it(t[x[0]]))}"></label>`).join('')}</div>`).join('')}</div><div class="ac">${g.tarok?'':B('tok','Confermo le tariffe')}${B('trs','Torna alle proposte',1)}</div></details></div>`}
+function full(){if(!R)return;R.innerHTML=`<div>${form()}</div><div data-ris>${ris()}</div><div class="f2" data-li>${lista()}</div><div class="f2" data-ta>${tariffe()}</div>`}
+const part=(k,h)=>{const e=R&&R.querySelector('['+k+']');if(e)e.innerHTML=h};
+function nome(){const c=H.S().clients.find(x=>x.id===O.cid);return c?c.name:String(O.name||'').trim()}
+function quote(){const r=CALC.calc(O,G().tar),n=nome(),er=R.querySelector('[data-er]');if(r.err)return null;if(!n){if(er)er.textContent='Scrivi il nome del cliente.';return null}
+ const g=G(),old=O.id&&g.quotes.find(x=>x.id===O.id),d=H.today(),c=Object.assign({},O);delete c.id;const v={name:n,cid:O.cid||'',pid:O.pid||'',lines:r.lines,notes:CALC.note(O),calc:c};
+ if(old)Object.assign(old,v);else{const k=g.quotes.reduce((a,x)=>Math.max(a,parseInt(x.num)||0),0)+1;v.id=H.uid();v.num=k+'/'+d.slice(0,4);v.date=d;v.st='Da inviare';g.quotes.push(v);O.id=v.id}
+ return old||v}
+function testo(q){const m=H.S().me||{},t=q.lines.reduce((a,l)=>a+l.q*l.p,0);return['*THE POOL GUY*','Preventivo n. '+q.num+' del '+q.date.split('-').reverse().join('/'),'Per: '+q.name,'',...q.lines.map(l=>'• '+l.d+': '+(l.q>1?l.q+' × '+eur(l.p)+' = ':'')+eur(l.q*l.p)),'','*Totale: '+eur(t)+'*','',q.notes||'',m.name?'\n'+m.name+(m.phone?' - '+m.phone:''):''].join('\n').trim()}
+function wa(q){const c=H.S().clients.find(x=>x.id===q.cid),n=c&&H.tel?H.tel(c.phone):'',a=document.createElement('a');a.href='https://wa.me/'+n+'?text='+encodeURIComponent(testo(q));a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+function html(q){const m=H.S().me||{},t=q.lines.reduce((a,l)=>a+l.q*l.p,0),p=m.piva||m.vat;return`${m.name?`<p><b>${E(m.name)}</b>${[m.addr,p&&'P.IVA '+p,m.phone].filter(Boolean).map(x=>'<br>'+E(x)).join('')}</p>`:''}<h1>Preventivo ${E(q.num)}</h1><p>${E(q.date.split('-').reverse().join('/'))}<br>Per: <b>${E(q.name)}</b></p><table><tr><th>Voce</th><th>Quantità</th><th>Prezzo</th><th>Totale</th></tr>${q.lines.map(l=>`<tr><td>${E(l.d)}</td><td>${l.q}</td><td>${eur(l.p)}</td><td>${eur(l.q*l.p)}</td></tr>`).join('')}<tr><td colspan="3"><b>Totale</b></td><td><b>${eur(t)}</b></td></tr></table><p style="white-space:pre-line">${E(q.notes)}</p><p style="margin-top:48px">Firma per accettazione ____________________________</p>`}
+const done=t=>{H.save(t);part('data-li',lista())};
+function click(e){const b=e.target.closest('[data-c]');if(!b)return;const a=b.dataset.c,q=G().quotes.find(x=>x.id===b.dataset.id);
+ if(a==='save'){const v=quote();if(v)done('Preventivo '+v.num+' salvato')}
+ else if(a==='wa'){const v=quote();if(v){wa(v);done('Preventivo '+v.num+' salvato: conferma l’invio in WhatsApp')}}
+ else if(a==='new'){O=nuovo();full()}
+ else if(a==='waq')wa(q);else if(a==='pr')H.print(q,html(q));
+ else if(a==='re'){O=Object.assign(nuovo(),q.calc,{id:q.id});full();R.scrollIntoView({block:'start'})}
+ else if(a==='tok'){G().tarok=1;H.save('Tariffe confermate');part('data-ta',tariffe())}
+ else if(a==='trs'&&confirm('Rimettere tutte le tariffe proposte?')){G().tar={};G().tarok=0;H.save('Tariffe ripristinate');part('data-ta',tariffe());part('data-ris',ris())}}
+function chg(e){const t=e.target,k=t.dataset.q;
+ if(t.dataset.t){const g=G();g.tar=g.tar||{};if(String(t.value).trim()==='')delete g.tar[t.dataset.t];else g.tar[t.dataset.t]=CALC.num(t.value);if(e.type==='change')H.save('Tariffa salvata');else part('data-ris',ris());return}
+ if(t.dataset.st){if(e.type==='change'){G().quotes.find(x=>x.id===t.dataset.st).st=t.value;H.save('Stato aggiornato')}return}
+ if(!k)return;O[k]=t.type==='checkbox'?(t.checked?1:0):t.value;
+ if('a b h1 h2 shape'.includes(k)&&k!=='name'){const v=CALC.vol(O.shape,O.a,O.b,O.h1,O.h2);if(v>0){O.vol=v;const i=R.querySelector('[data-q=vol]');if(i)i.value=it(v)}}
+ if(e.type==='change'){if(k==='cid'){O.pid='';const p=pools();if(O.cid&&p.length===1)O.pid=p[0].id}
+  if(k==='pid'||k==='cid'){const p=H.S().pools.find(x=>x.id===O.pid);if(p){O.vol=+p.vol||'';O.a=O.b=O.h1=O.h2='';if(!O.cid&&p.cid)O.cid=p.cid}}
+  if(['cid','pid','shape','vis'].includes(k)){full();const f=R.querySelector(`[data-q=${k}]`);if(f)f.focus({preventScroll:true});return}}
+ if(e.type==='input')part('data-ris',ris())}
+return{mount(el,h){H=h;O=O||nuovo();if(!document.getElementById('cq-css')){const s=document.createElement('style');s.id='cq-css';s.textContent=css;document.head.appendChild(s)}
+ R=el;el.classList.add('cq');if(!el.dataset.on){el.dataset.on=1;el.addEventListener('click',click);el.addEventListener('input',chg);el.addEventListener('change',chg);el.addEventListener('toggle',e=>{if(e.target.matches('[data-tar]'))open=e.target.open},true)}full()},
+ refresh(){if(!R)return;const a=document.activeElement;if(R.contains(a)&&/INPUT|SELECT/.test(a.tagName))return;full()}};
+})();
+</script>
+<script>
+/* calcolo-app.js */
+(function(){
+const el=document.getElementById('cqr');
+const say=t=>{const s=document.getElementById('say');if(s)s.textContent=t};
+const st=document.createElement('style');st.textContent='#cqprint{display:none}@media print{body.cqp>*:not(#cqprint){display:none!important}body.cqp{background:#fff!important;padding:0!important}html body.cqp div#cqprint#cqprint{display:block!important;visibility:visible!important;position:static!important;color:#111;font:12pt/1.5 system-ui,sans-serif}#cqprint#cqprint *{visibility:visible!important;letter-spacing:normal!important;font-family:system-ui,sans-serif!important;color:#111}#cqprint table{width:100%;border-collapse:collapse}#cqprint td,#cqprint th{padding:8px;border-bottom:1px solid #ccc;text-align:left}#cqprint td+td,#cqprint th+th{text-align:right}#cqprint img{height:64px;width:auto}}';document.head.appendChild(st);
+const pr=document.createElement('div');pr.id='cqprint';document.body.appendChild(pr);
+window.addEventListener('afterprint',()=>document.body.classList.remove('cqp'));
+CQ.mount(el,{S:()=>S,save:t=>{save();say(t)},uid,today,card:'card',btn:'btn',sec:'btn g',max:8,tel:r=>window.pfWaNum?pfWaNum(r):'',
+ print(q,h){const l=document.querySelector('h1 img');pr.innerHTML=(l?'<img alt="THE POOL GUY" src="'+l.src+'">':'')+h;document.body.classList.add('cqp');setTimeout(()=>window.print(),60)}});
+const _r=window.render;window.render=function(){const x=_r.apply(this,arguments);try{CQ.refresh()}catch(e){}return x};
+})();
+</script>
+</body></html>
