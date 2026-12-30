@@ -261,7 +261,7 @@ const CAL={
 };
 
 let plants=[],events=[],lamp=null,okP=true,okE=true,undo=null,openId=null,openTab='cura',calMonth=new Date().getMonth();
-const VER='30.12.2026, 02:40';
+const VER='30.12.2026, 02:34';
 
 /* ---------- dati: locale + archivio privato GitHub (stesso collegamento di Pool Guy) ---------- */
 const LK='angolo-zen-data',GK='poolguy-gh',RP='bonsai/';
@@ -395,7 +395,7 @@ function renderToday(){
   if(p.status==='critico')al.push('<div class="task"><span class="dot late"></span><div><b>'+esc(p.name)+' è in stato critico</b><span class="small mute">Tocca la terra: se è bagnata non annaffiare. Nessun concime.</span></div><div class="act"><button type="button" data-open="'+esc(p.id)+'">Scheda</button></div></div>');
  }
  $('#alerts').innerHTML=al.join('');
- $('#tasks').innerHTML=now.length?group(now,true):(plants.length?'<p class="empty">Niente da fare oggi. Goditi le piante.</p>':'<p class="empty">Nessuna pianta. Aggiungine una qui sotto.</p>');
+ $('#tasks').innerHTML=now.length?group(now,true):(plants.length?'<p class="empty">Niente da fare oggi. Goditi le piante.</p>':(ghCfg()?'<p class="empty">Nessuna pianta. Aggiungine una qui sotto.</p>':'<p class="empty">Su questo dispositivo l\'archivio non è collegato: apri <button type="button" id="open-settings" class="ghost">Impostazioni</button> per ritrovare le tue piante.</p>'));
  $('#soon').innerHTML=soon.length?group(soon,false):'<p class="empty">Niente in arrivo.</p>';
  $('#today-count').textContent=now.length?(now.length===1?'1 cosa da fare':now.length+' cose da fare'):'';
 }
@@ -565,7 +565,7 @@ async function doImport(){
 }
 
 /* ---------- impostazioni, notifiche, aggiornamenti ---------- */
-const CHANGES=[["30.12.2026, 02:40", "Prima versione installabile: Oggi, piante, schede di cura, diario, foto nell'archivio, calendario, lampada, notifiche e aggiornamenti automatici."]];
+const CHANGES=[["30.12.2026, 02:34", "Messaggio più chiaro quando su un dispositivo l'archivio non è ancora collegato."], ["30.12.2026, 02:32", "Prima versione installabile: Oggi, piante, schede di cura, diario, foto nell'archivio, calendario, lampada, notifiche e aggiornamenti automatici."]];
 function openSettings(){
  const c=ghCfg(),perm=('Notification' in window)?Notification.permission:'unsupported';
  openId=null;
@@ -613,7 +613,6 @@ async function doUpd(){try{const reg=await navigator.serviceWorker.getRegistrati
 
 /* ---------- boot ---------- */
 renderHead();renderCal();derive();renderAll();lampState();setInterval(()=>{lampState();renderHead()},60000);
-if(!S.plants.length&&!ghCfg())$('#tasks').innerHTML='<p class="empty">Collega l\'archivio in <button type="button" id="open-settings" class="ghost">Impostazioni</button> per ritrovare le tue piante.</p>';
 sync();
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){sync();renderAll();checkUpd()}});
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(()=>planNotif()).catch(()=>{})}
